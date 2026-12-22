@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "24"
   AWS_REGION: ap-northeast-1
 
 jobs:
