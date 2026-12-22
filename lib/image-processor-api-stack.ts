@@ -108,7 +108,8 @@ export class ImageProcessorApiStack extends cdk.Stack {
             'bash', '-c', [
               'echo "Starting bundling process with optimized package management..."',
               'pip install --upgrade pip',
-              'pip install -r requirements.txt -t /asset-output --no-cache-dir --platform manylinux2014_x86_64 --only-binary=:all:',
+              // Pillow 13 以降は manylinux_2_28 のホイールしか無く、古い依存には manylinux2014 しか無いものもあるので両方を指定する(Lambda の AL2023 は glibc 2.34)
+              'pip install -r requirements.txt -t /asset-output --no-cache-dir --platform manylinux2014_x86_64 --platform manylinux_2_28_x86_64 --only-binary=:all:',
               'cp *.py /asset-output/',
               'if [ -f composite_defaults.json ]; then cp composite_defaults.json /asset-output/; fi',
               'if [ -d images ]; then cp -r images /asset-output/; fi',
@@ -176,7 +177,8 @@ export class ImageProcessorApiStack extends cdk.Stack {
             'bash', '-c', [
               'echo "Starting Upload Manager bundling process..."',
               'pip install --upgrade pip',
-              'pip install -r requirements.txt -t /asset-output --no-cache-dir --platform manylinux2014_x86_64 --only-binary=:all:',
+              // Pillow 13 以降は manylinux_2_28 のホイールしか無く、古い依存には manylinux2014 しか無いものもあるので両方を指定する(Lambda の AL2023 は glibc 2.34)
+              'pip install -r requirements.txt -t /asset-output --no-cache-dir --platform manylinux2014_x86_64 --platform manylinux_2_28_x86_64 --only-binary=:all:',
               'cp *.py /asset-output/',
               'if [ -f composite_defaults.json ]; then cp composite_defaults.json /asset-output/; fi',
               'if [ -d images ]; then cp -r images /asset-output/; fi',
@@ -674,7 +676,8 @@ export class ImageProcessorApiStack extends cdk.Stack {
               // Lambda は ARM_64 アーキで動作するため、aarch64 ホイールを明示指定
               // （指定なしだと bundling Docker のホスト arch = x86_64 ホイールが入り、
               //  Pillow 等の C 拡張が ImportError になる）
-              'pip install strands-agents anthropic pillow boto3 opentelemetry-sdk opentelemetry-api opentelemetry-exporter-otlp-proto-http -t /asset-output --no-cache-dir --platform manylinux2014_aarch64 --only-binary=:all: 2>&1 | tail -5',
+              // manylinux_2_28 も足すのは Pillow 13 以降を入れるため(manylinux2014 だけだと脆弱な古い Pillow に落ちる)
+              'pip install "strands-agents>=1.48.0" anthropic "pillow>=13.0.0" boto3 opentelemetry-sdk opentelemetry-api opentelemetry-exporter-otlp-proto-http -t /asset-output --no-cache-dir --platform manylinux2014_aarch64 --platform manylinux_2_28_aarch64 --only-binary=:all: 2>&1 | tail -5',
               'cp *.py /asset-output/',
               'if [ -f composite_defaults.json ]; then cp composite_defaults.json /asset-output/; fi',
               'if [ -d images ]; then cp -r images /asset-output/; fi',

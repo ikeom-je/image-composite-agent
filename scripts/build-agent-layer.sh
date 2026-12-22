@@ -21,6 +21,7 @@ pip install \
   -t "$BUILD_DIR/python" \
   --no-cache-dir \
   --platform manylinux2014_aarch64 \
+  --platform manylinux_2_28_aarch64 \
   --only-binary=:all: \
   --python-version 3.11
 
