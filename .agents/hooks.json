@@ -1,0 +1,16 @@
+{
+  "guard-bash": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if root=$(git rev-parse --show-toplevel 2>/dev/null) && \"$root/tools/guard-bash.sh\" --format agy 2>/dev/null; then exit 0; fi; printf '%s\\n' '{\"decision\":\"deny\",\"reason\":\"ガードを起動できません\"}'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

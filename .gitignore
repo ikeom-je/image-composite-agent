@@ -16,10 +16,8 @@ cdk.out
 # Test output files (temporary)
 test/test-results/
 
-# Claude Code（ローカル設定・worktreesは除外、仕様書/steeringはgit管理対象）
-.claude/*
-!.claude/specs/
-!.claude/steering/
+# Claude Code のセッション内 worktree(個人設定は下の dot-agent 節で除外)
+.claude/worktrees/
 
 # Environment files (keep .env.example only)
 .env.local
@@ -40,3 +38,17 @@ frontend/dist/
 
 # Lambda 同梱用の composite_defaults.json（deploy.sh が frontend/public からコピー、Issue #58）
 lambda/python/composite_defaults.json
+# dot-agent
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets/
+.worktree/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/dir-access.managed.json
+.agents/allowlist.txt
+.agents/sensitive-terms.txt

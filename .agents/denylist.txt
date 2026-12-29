@@ -1,0 +1,13 @@
+# denylist — どの CLI でも読まない・書かないパス(allowlist より常に優先)。1行1パス。
+# 書式: /絶対パス または ~/ホーム相対パス(ファイルでも可)。反映: ./tools/dir-access.sh sync
+# 秘密情報の既定値。プロジェクトに合わせて追加する(削除は慎重に)。
+
+~/.ssh
+~/.aws
+~/.gnupg
+~/.config/gcloud
+~/.kube
+~/.docker
+~/.netrc
+~/Library/Keychains
+~/.claude/.credentials.json

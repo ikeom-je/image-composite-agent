@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -u
+
+root=$(git rev-parse --show-toplevel) || exit 2
+remote="${1:?送信先のリモート名が必要です}"
+# 最後の行に改行が無くても読む(別の hook から呼ばれたとき)
+while IFS=' ' read -r local_ref local_sha remote_ref remote_sha extra || [ -n "${local_ref:-}" ]; do
+  if [[ -z "$local_ref" || -z "$remote_ref" || -n "$extra" ||
+        ! "$local_sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ||
+        ! "$remote_sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+    printf '%s\n' 'pre-push: Git から受け取った ref を確認できません' >&2
+    exit 2
+  fi
+  [[ "$local_sha" =~ ^0+$ ]] && continue
+  if [[ "$remote_sha" =~ ^0+$ ]] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    # 新しいブランチか、送信先の位置が手元に無い(強制 push など)。送信先にあるはずのコミットはリモート追跡 ref で除く
+    # (古い追跡 ref が残っていると検査から漏れるので、git fetch --prune で消しておく)
+    "$root/tools/scan-sensitive.sh" scan --commits "$local_sha" --not "--remotes=$remote" </dev/null || exit "$?"
+  else
+    # 既存のブランチ。Git が送信先から受け取った現在の位置を使う(手元の追跡 ref が古くても漏らさない)
+    "$root/tools/scan-sensitive.sh" scan --commits "$local_sha" --not "$remote_sha" </dev/null || exit "$?"
+  fi
+done
