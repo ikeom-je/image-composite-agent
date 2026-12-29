@@ -206,6 +206,34 @@ class TestResolveDefaultModelId(unittest.TestCase):
         self.assertEqual(_resolve_default_model_id(NOVA_MICRO), NOVA_MICRO)
 
 
+LEGACY_CLAUDE_SONNET_4_5 = 'us.anthropic.claude-sonnet-4-5-20250929-v1:0'
+
+
+class TestReplacedModels(unittest.TestCase):
+    """Bedrock で Legacy になった Claude Sonnet 4.5 を Nova 2 Lite に置き換えること（AC 13.8、#123）"""
+
+    def test_models_list_does_not_include_claude_sonnet_4_5(self):
+        from agent_handler import handle_get_models
+        body = json.loads(handle_get_models({}, None)['body'])
+        model_ids = [m['id'] for m in body['models']]
+        self.assertNotIn(LEGACY_CLAUDE_SONNET_4_5, model_ids)
+        self.assertIn(NOVA_2_LITE, model_ids)
+
+    def test_claude_sonnet_4_5_request_is_served_by_nova_2_lite(self):
+        from agent_handler import handle_chat
+        event = {'body': json.dumps({'message': 'ヘルプ', 'sessionId': 'test', 'modelId': LEGACY_CLAUDE_SONNET_4_5})}
+        with patch('agent_handler._get_history_manager', return_value=None), \
+                patch('agent_handler._resolve_chat_system_prompt', return_value='prompt'), \
+                patch('agent_handler._extract_media_from_result', return_value=None), \
+                patch('agent_handler.create_agent', return_value=MagicMock(return_value='応答')) as mock_create_agent:
+            result = handle_chat(event, None)
+        self.assertEqual(result['statusCode'], 200)
+        self.assertEqual(mock_create_agent.call_args.args[0], NOVA_2_LITE)
+        body = json.loads(result['body'])
+        self.assertEqual(body['response']['modelId'], NOVA_2_LITE)
+        self.assertEqual(body['response']['modelName'], 'Nova 2 Lite')
+
+
 class TestHandleChatAgentError(unittest.TestCase):
     """エージェント実行の失敗を 403（モデルアクセス未許可）と 500 に分けること（AC 13.7）
 

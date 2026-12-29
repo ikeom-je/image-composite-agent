@@ -283,7 +283,7 @@ test.describe('Chat Agent E2Eテスト', () => {
       await expect(page.locator('input[type="radio"][name="model"]').first()).toBeVisible({ timeout: 15000 })
       const radios = page.locator('input[type="radio"][name="model"]')
       const count = await radios.count()
-      expect(count).toBeGreaterThanOrEqual(4)
+      expect(count).toBeGreaterThanOrEqual(3)
     })
 
     test('H2: モデル選択がリロード後も保持される', async ({ page }) => {
@@ -311,10 +311,10 @@ test.describe('Chat Agent E2Eテスト', () => {
       await goToChat(page)
       const select = page.locator('select')
       await expect(select).toBeVisible({ timeout: 15000 })
-      // 4つ以上のoption（モデル）がある
+      // 3つ以上のoption（モデル）がある。Claude Sonnet 4.5 は Legacy のため一覧から外した（#123）
       const options = select.locator('option')
       const count = await options.count()
-      expect(count).toBeGreaterThanOrEqual(4)
+      expect(count).toBeGreaterThanOrEqual(3)
     })
 
     test('H4: アシスタント応答にモデル名バッジが表示される', async ({ page }) => {

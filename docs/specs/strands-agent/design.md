@@ -56,11 +56,12 @@ from strands.models.bedrock import BedrockModel
 
 # 許可リスト方式でモデルIDを管理（インジェクション防止）
 ALLOWED_MODELS = {
-    'us.anthropic.claude-sonnet-4-5-20250929-v1:0': {'name': 'Claude Sonnet 4.5', 'provider': 'Anthropic', 'description': '高精度・バランス型'},
     'us.anthropic.claude-haiku-4-5-20251001-v1:0': {'name': 'Claude Haiku 4.5', 'provider': 'Anthropic', 'description': '高速・低コスト'},
     'us.amazon.nova-2-lite-v1:0':                  {'name': 'Nova 2 Lite',      'provider': 'Amazon',    'description': 'AWS製・低コスト・マルチモーダル'},
     'us.amazon.nova-micro-v1:0':                   {'name': 'Nova Micro',       'provider': 'Amazon',    'description': 'AWS製・最小コスト'},
 }
+# 一覧から外したモデルの指定は、400 にせず代わりのモデルで処理する（Claude Sonnet 4.5 は Bedrock で Legacy。#123）
+REPLACED_MODELS = {'us.anthropic.claude-sonnet-4-5-20250929-v1:0': 'us.amazon.nova-2-lite-v1:0'}
 _FALLBACK_MODEL_ID = 'us.amazon.nova-2-lite-v1:0'
 
 def create_agent(model_id: str | None = None):
@@ -101,7 +102,7 @@ def handle_get_models(event, context):
 Strands Agents から呼び出すモデルIDは **US Cross-Region 推論プロファイルID** を使用する:
 
 - 形式: `us.{provider}.{model-name}-{version}-v1:0`
-- 例: `us.anthropic.claude-sonnet-4-5-20250929-v1:0`, `us.amazon.nova-2-lite-v1:0`
+- 例: `us.anthropic.claude-haiku-4-5-20251001-v1:0`, `us.amazon.nova-2-lite-v1:0`
 - BedrockModel の `region_name` は `us-east-1`（推論プロファイルが定義されているリージョン）
 
 ARN形式（IAMポリシー設定用）:
@@ -307,7 +308,7 @@ class ChatHistoryManager:
 {
   "sessionId": "uuid-v4",
   "message": "テスト画像を3枚使って合成して",
-  "modelId": "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+  "modelId": "us.amazon.nova-micro-v1:0"
 }
 ```
 
@@ -315,7 +316,7 @@ class ChatHistoryManager:
 |-----------|----|------|------|
 | `sessionId` | string (UUIDv4) | 任意 | 未指定/形式不正の場合は内部で新規発行 |
 | `message`   | string | 必須 | 最大2000文字 |
-| `modelId`   | string | 任意 | `ALLOWED_MODELS` のいずれか。未指定時は環境変数 `AGENT_MODEL_ID`（→ なければ `_FALLBACK_MODEL_ID`） |
+| `modelId`   | string | 任意 | `ALLOWED_MODELS` のいずれか(`REPLACED_MODELS` のキーは置き換え先で処理)。未指定時は環境変数 `AGENT_MODEL_ID`（→ なければ `_FALLBACK_MODEL_ID`） |
 
 **Response (成功)**:
 ```json
@@ -328,8 +329,8 @@ class ChatHistoryManager:
       "data": "base64-encoded-png...",
       "url": null
     },
-    "modelId": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
-    "modelName": "Claude Sonnet 4.5"
+    "modelId": "us.amazon.nova-micro-v1:0",
+    "modelName": "Nova Micro"
   },
   "requestId": "uuid-v4"
 }
@@ -346,8 +347,8 @@ class ChatHistoryManager:
       "data": null,
       "url": "https://cloudfront.example.com/generated-videos/xxx.mp4"
     },
-    "modelId": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
-    "modelName": "Claude Sonnet 4.5"
+    "modelId": "us.amazon.nova-micro-v1:0",
+    "modelName": "Nova Micro"
   },
   "requestId": "uuid-v4"
 }
@@ -370,7 +371,6 @@ class ChatHistoryManager:
 ```json
 {
   "models": [
-    { "id": "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "name": "Claude Sonnet 4.5", "provider": "Anthropic", "description": "高精度・バランス型" },
     { "id": "us.anthropic.claude-haiku-4-5-20251001-v1:0", "name": "Claude Haiku 4.5", "provider": "Anthropic", "description": "高速・低コスト" },
     { "id": "us.amazon.nova-2-lite-v1:0",                  "name": "Nova 2 Lite",      "provider": "Amazon",    "description": "AWS製・低コスト・マルチモーダル" },
     { "id": "us.amazon.nova-micro-v1:0",                   "name": "Nova Micro",       "provider": "Amazon",    "description": "AWS製・最小コスト" }

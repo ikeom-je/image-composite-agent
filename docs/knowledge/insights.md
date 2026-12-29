@@ -43,4 +43,4 @@
   staging の Lambda のログで確かめた)。
 - 知見: Chat の API テストが 500 で落ちたら、先に CloudWatch Logs の `Chat error` を見る(`aws logs filter-log-events --filter-pattern '"Chat error"'`)。
   モデル側の状態(Legacy・未有効化)でも 500 になる。
-- 反映: 未反映(許可リストと 403 の判定の見直しは #123)
+- 反映: Claude Sonnet 4.5 を許可リストから外し、指定されたら Nova 2 Lite で処理するようにした(#123)。モデル側の状態で 500 になる判定そのものは変えていない

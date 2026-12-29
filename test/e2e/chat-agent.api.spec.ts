@@ -300,7 +300,8 @@ test.describe('Chat Agent API テスト', () => {
 
       const body = await res.json()
       expect(Array.isArray(body.models)).toBe(true)
-      expect(body.models.length).toBeGreaterThanOrEqual(4)
+      // Claude Sonnet 4.5 は Legacy のため一覧から外した（#123）。Claude Haiku 4.5・Nova 2 Lite・Nova Micro の3つ
+      expect(body.models.length).toBeGreaterThanOrEqual(3)
       expect(body.default).toBeTruthy()
 
       for (const model of body.models) {

@@ -54,11 +54,6 @@ VERSION = os.environ.get('VERSION', '3.1.1')
 
 # 許可モデル一覧（許可リスト方式でインジェクション防止）
 ALLOWED_MODELS = {
-    'us.anthropic.claude-sonnet-4-5-20250929-v1:0': {
-        'name': 'Claude Sonnet 4.5',
-        'provider': 'Anthropic',
-        'description': '高精度・バランス型',
-    },
     'us.anthropic.claude-haiku-4-5-20251001-v1:0': {
         'name': 'Claude Haiku 4.5',
         'provider': 'Anthropic',
@@ -74,6 +69,12 @@ ALLOWED_MODELS = {
         'provider': 'Amazon',
         'description': 'AWS製・最小コスト',
     },
+}
+
+# 一覧から外したモデルの指定は、400 で拒まずに代わりのモデルで処理する（保存済みの選択や API 利用者の指定を壊さないため）。
+# Claude Sonnet 4.5 は Bedrock で Legacy になり呼べない（#123）
+REPLACED_MODELS = {
+    'us.anthropic.claude-sonnet-4-5-20250929-v1:0': 'us.amazon.nova-2-lite-v1:0',
 }
 
 _FALLBACK_MODEL_ID = 'us.amazon.nova-2-lite-v1:0'
@@ -160,6 +161,9 @@ def handle_chat(event: Dict[str, Any], context: Any) -> Dict:
         session_id = body.get('sessionId', str(uuid.uuid4()))
         message = body.get('message', '').strip()
         model_id = body.get('modelId', '').strip() or DEFAULT_MODEL_ID
+        if model_id in REPLACED_MODELS:
+            logger.info(f"modelId '{model_id}' is replaced by {REPLACED_MODELS[model_id]} [Request ID: {request_id}]")
+            model_id = REPLACED_MODELS[model_id]
 
         # モデルIDバリデーション（許可リスト方式）
         if model_id not in ALLOWED_MODELS:

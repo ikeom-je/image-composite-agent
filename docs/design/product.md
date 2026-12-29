@@ -21,7 +21,7 @@
 - リアルタイム画像プレビューとダウンロード
 - HTTP URL、S3パス、テスト画像、アップロード画像に対応
 - AIチャットエージェント（Strands Agents SDK + AWS Bedrock）
-- マルチモデル対応（Claude Sonnet 4.5、Haiku等の切り替え）
+- マルチモデル対応（Nova 2 Lite・Nova Micro・Claude Haiku 4.5 の切り替え）
 
 ## アーキテクチャ
 
