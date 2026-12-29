@@ -187,7 +187,7 @@ Image Compositorの全機能を自然言語で操作できるAIチャットエ�
   ```
 
 - AC 13.2: モデルIDは許可リスト（`ALLOWED_MODELS`）方式で管理すること（インジェクション防止）
-- AC 13.3: `POST /chat` のリクエストボディに `modelId` を指定でき、許可リスト外の値は400エラー（`Invalid modelId`）を返すこと
+- AC 13.3: `POST /chat` のリクエストボディに `modelId` を指定でき、許可リスト外の値は400エラー（`Invalid modelId`）を返すこと（AC 13.8 の置き換え対象は、置き換え先で処理する）
 - AC 13.4: `modelId` 未指定時は環境変数 `AGENT_MODEL_ID` を使用すること。`AGENT_MODEL_ID` が未設定なら警告ログを出さず `us.amazon.nova-2-lite-v1:0` を使用すること
 - AC 13.5: 環境変数 `AGENT_MODEL_ID` が許可リスト外の場合は警告ログを出力し、`us.amazon.nova-2-lite-v1:0` にフォールバックすること
 - AC 13.6: レスポンスに使用したモデル情報（`modelId`, `modelName`）を含めること

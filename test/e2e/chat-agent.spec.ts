@@ -290,13 +290,13 @@ test.describe('Chat Agent E2Eテスト', () => {
       await page.goto(`${FRONTEND_URL}/chat/settings`)
       await expect(page.locator('input[type="radio"][name="model"]').first()).toBeVisible({ timeout: 15000 })
 
-      // 2番目のモデルを選択
-      const secondRadio = page.locator('input[type="radio"][name="model"]').nth(1)
-      await secondRadio.click()
-      await expect(secondRadio).toBeChecked()
-
-      // 選択されたモデルのIDを取得
-      const selectedValue = await secondRadio.getAttribute('value')
+      // 既定（選択済み）のモデルを押しても選択は保存されないので、未選択の Nova 系を選ぶ（Claude 系は選ばない）。
+      // :not(:checked) のロケーターはクリック後に別の要素を指すので、先に ID を取って ID で固定する
+      const selectedValue = await page.locator('input[type="radio"][name="model"][value^="us.amazon.nova-"]:not(:checked)').first().getAttribute('value')
+      expect(selectedValue, '未選択の Nova 系モデルがあること').toBeTruthy()
+      const selectedRadio = page.locator(`input[type="radio"][name="model"][value="${selectedValue}"]`)
+      await selectedRadio.click()
+      await expect(selectedRadio).toBeChecked()
 
       // リロード
       await page.reload()

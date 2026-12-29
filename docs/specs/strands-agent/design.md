@@ -14,8 +14,8 @@
        │                              ┌────▼─────┐  ┌─────▼──────┐  ┌─────▼──────┐
        └──────────────────────────→   │ AWS      │  │ DynamoDB   │  │ 既存API    │
                                       │ Bedrock  │  │ ChatHistory│  │ (内部呼出) │
-                                      │ Claude   │  │ Table      │  └─────┬──────┘
-                                      │ 4.5      │  └────────────┘        │
+                                      │ Nova 2   │  │ Table      │  └─────┬──────┘
+                                      │ Lite 等  │  └────────────┘        │
                                       └──────────┘                  ┌─────┼──────┐
                                                                     │     │      │
                                                                ┌────▼┐ ┌─▼───┐ ┌▼────────┐
@@ -80,7 +80,7 @@ def handler(event, context):
 
 def handle_chat(event, context):
     # 1. リクエストパース（sessionId, message, modelId）
-    # 2. modelId バリデーション（ALLOWED_MODELS 外なら400 'Invalid modelId'）
+    # 2. modelId を REPLACED_MODELS で読み替えてからバリデーション（読み替え後も ALLOWED_MODELS 外なら400 'Invalid modelId'）
     # 3. message長制限（2000文字）
     # 4. sessionId UUID形式チェック（不正なら新規発行）
     # 5. DynamoDBから会話履歴取得（best-effort）
@@ -357,7 +357,7 @@ class ChatHistoryManager:
 **Response (エラー)**:
 | HTTP | ボディ | 発生条件 |
 |------|-------|---------|
-| 400 | `{"error": "Invalid modelId. Use GET /chat/models to see available models."}` | `modelId` が `ALLOWED_MODELS` 外 |
+| 400 | `{"error": "Invalid modelId. Use GET /chat/models to see available models."}` | `modelId` が `REPLACED_MODELS` で読み替えたあとも `ALLOWED_MODELS` 外 |
 | 400 | `{"error": "message is required"}` | `message` 空 |
 | 400 | `{"error": "message must be 2000 characters or less"}` | 2000文字超過 |
 | 403 | `{"error": "モデル「<name>」へのアクセスが許可されていません。..."}` | Bedrock `AccessDeniedException` |
@@ -382,7 +382,7 @@ class ChatHistoryManager:
 **動的モデル選択の流れ**:
 1. フロントエンド起動時に `GET /chat/models` でリストとデフォルトIDを取得
 2. ユーザーが選択したモデルIDを `POST /chat` の `modelId` に含めて送信
-3. Agent Lambda は `ALLOWED_MODELS` で検証 → BedrockModel に渡してAgent生成
+3. Agent Lambda は `REPLACED_MODELS` で読み替えてから `ALLOWED_MODELS` で検証 → BedrockModel に渡してAgent生成
 4. レスポンスに `modelId`, `modelName` を含めてフロントに返却（履歴表示用）
 
 ### 3.3 GET /chat/history/{sessionId}
@@ -563,7 +563,7 @@ function newSession() {
 | DynamoDB エラー（履歴の保存・取得失敗） | 200 | best-effort（ログ出力のみ） | 応答自体は返却（履歴保存失敗の警告なし） |
 | Lambda タイムアウト（90秒超過） | 504 | API Gateway 504 | フロントエンドで「処理がタイムアウトしました」表示 |
 | 不正なJSON | 400 | 400返却 | `Invalid JSON in request body` |
-| `modelId` が `ALLOWED_MODELS` 外 | 400 | バリデーション失敗 | `Invalid modelId. Use GET /chat/models to see available models.` |
+| `modelId` が `REPLACED_MODELS` で読み替えたあとも `ALLOWED_MODELS` 外 | 400 | バリデーション失敗 | `Invalid modelId. Use GET /chat/models to see available models.` |
 | `message` 空 / 2000文字超過 | 400 | バリデーション失敗 | `message is required` / `message must be 2000 characters or less` |
 
 ## 7. セキュリティ設計
