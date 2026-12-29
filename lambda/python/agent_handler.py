@@ -76,12 +76,20 @@ ALLOWED_MODELS = {
     },
 }
 
-_FALLBACK_MODEL_ID = 'us.anthropic.claude-sonnet-4-5-20250929-v1:0'
-_env_model_id = os.environ.get('AGENT_MODEL_ID', _FALLBACK_MODEL_ID)
-if _env_model_id not in ALLOWED_MODELS:
-    logger.warning(f"AGENT_MODEL_ID '{_env_model_id}' not in ALLOWED_MODELS, falling back to {_FALLBACK_MODEL_ID}")
-    _env_model_id = _FALLBACK_MODEL_ID
-DEFAULT_MODEL_ID = _env_model_id
+_FALLBACK_MODEL_ID = 'us.amazon.nova-2-lite-v1:0'
+
+
+def _resolve_default_model_id(env_model_id: Optional[str]) -> str:
+    """AGENT_MODEL_ID の値から既定モデルを決める。未設定は警告せず、許可リスト外は警告してフォールバックする。"""
+    if env_model_id is None:
+        return _FALLBACK_MODEL_ID
+    if env_model_id not in ALLOWED_MODELS:
+        logger.warning(f"AGENT_MODEL_ID '{env_model_id}' not in ALLOWED_MODELS, falling back to {_FALLBACK_MODEL_ID}")
+        return _FALLBACK_MODEL_ID
+    return env_model_id
+
+
+DEFAULT_MODEL_ID = _resolve_default_model_id(os.environ.get('AGENT_MODEL_ID'))
 
 
 

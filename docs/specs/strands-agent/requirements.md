@@ -183,14 +183,14 @@ Image Compositorの全機能を自然言語で操作できるAIチャットエ�
       { "id": "us.amazon.nova-2-lite-v1:0", "name": "Nova 2 Lite", "provider": "Amazon", "description": "AWS製・低コスト・マルチモーダル" },
       { "id": "us.amazon.nova-micro-v1:0", "name": "Nova Micro", "provider": "Amazon", "description": "AWS製・最小コスト" }
     ],
-    "default": "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+    "default": "us.amazon.nova-2-lite-v1:0"
   }
   ```
 
 - AC 13.2: モデルIDは許可リスト（`ALLOWED_MODELS`）方式で管理すること（インジェクション防止）
 - AC 13.3: `POST /chat` のリクエストボディに `modelId` を指定でき、許可リスト外の値は400エラー（`Invalid modelId`）を返すこと
-- AC 13.4: `modelId` 未指定時は環境変数 `AGENT_MODEL_ID`（許可リスト外なら内部フォールバック値）を使用すること
-- AC 13.5: 環境変数 `AGENT_MODEL_ID` が許可リスト外の場合は警告ログを出力し、`us.anthropic.claude-sonnet-4-5-20250929-v1:0` にフォールバックすること
+- AC 13.4: `modelId` 未指定時は環境変数 `AGENT_MODEL_ID` を使用すること。`AGENT_MODEL_ID` が未設定なら警告ログを出さず `us.amazon.nova-2-lite-v1:0` を使用すること
+- AC 13.5: 環境変数 `AGENT_MODEL_ID` が許可リスト外の場合は警告ログを出力し、`us.amazon.nova-2-lite-v1:0` にフォールバックすること
 - AC 13.6: レスポンスに使用したモデル情報（`modelId`, `modelName`）を含めること
 - AC 13.7: モデルアクセスが未有効化（`AccessDeniedException`）の場合、403で日本語エラーメッセージとモデル名を返却すること
 

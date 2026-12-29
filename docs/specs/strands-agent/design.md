@@ -61,7 +61,7 @@ ALLOWED_MODELS = {
     'us.amazon.nova-2-lite-v1:0':                  {'name': 'Nova 2 Lite',      'provider': 'Amazon',    'description': 'AWS製・低コスト・マルチモーダル'},
     'us.amazon.nova-micro-v1:0':                   {'name': 'Nova Micro',       'provider': 'Amazon',    'description': 'AWS製・最小コスト'},
 }
-_FALLBACK_MODEL_ID = 'us.anthropic.claude-sonnet-4-5-20250929-v1:0'
+_FALLBACK_MODEL_ID = 'us.amazon.nova-2-lite-v1:0'
 
 def create_agent(model_id: str | None = None):
     agent_model_id = model_id or DEFAULT_MODEL_ID  # DEFAULT_MODEL_IDは環境変数AGENT_MODEL_IDから（許可リスト外なら_FALLBACK_MODEL_ID）
@@ -375,7 +375,7 @@ class ChatHistoryManager:
     { "id": "us.amazon.nova-2-lite-v1:0",                  "name": "Nova 2 Lite",      "provider": "Amazon",    "description": "AWS製・低コスト・マルチモーダル" },
     { "id": "us.amazon.nova-micro-v1:0",                   "name": "Nova Micro",       "provider": "Amazon",    "description": "AWS製・最小コスト" }
   ],
-  "default": "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+  "default": "us.amazon.nova-2-lite-v1:0"
 }
 ```
 
@@ -448,7 +448,7 @@ const agentFunction = new lambda.Function(this, 'AgentFunction', {
   timeout: cdk.Duration.seconds(90),
   environment: {
     CHAT_HISTORY_TABLE: chatHistoryTable.tableName,
-    AGENT_MODEL_ID: process.env.AGENTMODEL || 'us.anthropic.claude-sonnet-4-5-20250929-v1:0',
+    AGENT_MODEL_ID: process.env.AGENTMODEL || 'us.amazon.nova-2-lite-v1:0',
     BEDROCK_REGION: process.env.BEDROCK_REGION || 'us-east-1',
     S3_RESOURCES_BUCKET: resourcesBucket.bucketName,
     S3_UPLOAD_BUCKET: uploadBucket.bucketName,
@@ -474,7 +474,7 @@ sessionResource.addMethod('DELETE', new apigateway.LambdaIntegration(agentFuncti
 
 | 変数名 | 用途 | デフォルト |
 |-------|------|----------|
-| `AGENT_MODEL_ID` | デフォルト推論プロファイルID。`ALLOWED_MODELS` 外なら内部フォールバック | `us.anthropic.claude-sonnet-4-5-20250929-v1:0` |
+| `AGENT_MODEL_ID` | デフォルト推論プロファイルID。`ALLOWED_MODELS` 外なら内部フォールバック | `us.amazon.nova-2-lite-v1:0` |
 | `BEDROCK_REGION` | BedrockModel の `region_name` | `us-east-1` |
 | `CHAT_HISTORY_TABLE` | DynamoDB会話履歴テーブル名 | (CDKスタックから注入) |
 | `S3_UPLOAD_BUCKET` / `UPLOAD_BUCKET` | アップロード画像バケット | (CDKスタックから注入) |

@@ -179,6 +179,73 @@ class TestHandleDeleteHistory(unittest.TestCase):
         self.assertEqual(body['deletedCount'], 5)
 
 
+NOVA_2_LITE = 'us.amazon.nova-2-lite-v1:0'
+NOVA_MICRO = 'us.amazon.nova-micro-v1:0'
+
+
+class TestResolveDefaultModelId(unittest.TestCase):
+    """AGENT_MODEL_ID から既定モデルを決めること（AC 13.4・13.5）"""
+
+    def test_unset_falls_back_to_nova_2_lite_without_warning(self):
+        from agent_handler import _resolve_default_model_id
+        with self.assertNoLogs('agent_handler', level='WARNING'):
+            self.assertEqual(_resolve_default_model_id(None), NOVA_2_LITE)
+
+    def test_unknown_value_falls_back_to_nova_2_lite_with_warning(self):
+        from agent_handler import _resolve_default_model_id
+        with self.assertLogs('agent_handler', level='WARNING'):
+            self.assertEqual(_resolve_default_model_id('unknown-model'), NOVA_2_LITE)
+
+    def test_empty_value_falls_back_to_nova_2_lite_with_warning(self):
+        from agent_handler import _resolve_default_model_id
+        with self.assertLogs('agent_handler', level='WARNING'):
+            self.assertEqual(_resolve_default_model_id(''), NOVA_2_LITE)
+
+    def test_allowed_value_is_kept(self):
+        from agent_handler import _resolve_default_model_id
+        self.assertEqual(_resolve_default_model_id(NOVA_MICRO), NOVA_MICRO)
+
+
+class TestHandleChatAgentError(unittest.TestCase):
+    """エージェント実行の失敗を 403（モデルアクセス未許可）と 500 に分けること（AC 13.7）
+
+    E2E の H5 は Claude 系を呼ぶので外し、403 の判定はここで確かめる。
+    """
+
+    def _post_chat_with_agent_error(self, error):
+        from agent_handler import handle_chat
+        agent = MagicMock(side_effect=error)
+        event = {'body': json.dumps({'message': 'ヘルプ', 'sessionId': 'test', 'modelId': NOVA_MICRO})}
+        with patch('agent_handler._get_history_manager', return_value=None), \
+                patch('agent_handler._resolve_chat_system_prompt', return_value='prompt'), \
+                patch('agent_handler.create_agent', return_value=agent):
+            result = handle_chat(event, None)
+        return result['statusCode'], json.loads(result['body'])
+
+    def _assert_access_denied_response(self, status, body):
+        self.assertEqual(status, 403)
+        self.assertIn('Nova Micro', body['error'])
+        self.assertIn('アクセスが許可されていません', body['error'])
+        self.assertEqual(body['modelId'], NOVA_MICRO)
+
+    def test_access_denied_exception_type_returns_403(self):
+        class AccessDeniedException(Exception):
+            pass
+
+        status, body = self._post_chat_with_agent_error(AccessDeniedException('not authorized'))
+        self._assert_access_denied_response(status, body)
+
+    def test_access_denied_in_message_returns_403(self):
+        error = RuntimeError('An error occurred (AccessDeniedException) when calling the ConverseStream operation')
+        status, body = self._post_chat_with_agent_error(error)
+        self._assert_access_denied_response(status, body)
+
+    def test_other_error_returns_500(self):
+        status, body = self._post_chat_with_agent_error(RuntimeError('ThrottlingException'))
+        self.assertEqual(status, 500)
+        self.assertNotIn('modelId', body)
+
+
 if __name__ == '__main__':
     unittest.main()
 
