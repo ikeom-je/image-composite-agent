@@ -313,6 +313,7 @@ test.describe('Chat Agent API テスト', () => {
 
     test('H2: modelId指定でAgent応答が返ること', async () => {
       const modelsRes = await api.get(`${TEST_CONFIG.chatApiUrl}/models`)
+      expect(modelsRes.status()).toBe(200)
       const { models, default: defaultModelId } = await modelsRes.json()
       // Claude 系は呼ばない。既定と違う Nova 系を選び、modelId の指定で既定から切り替わることを確かめる
       const targetModel = models.find((m: any) => m.id.startsWith('us.amazon.nova-') && m.id !== defaultModelId)
