@@ -1,7 +1,3 @@
----
-inclusion: auto
----
-
 # コード規約
 
 ## 一般原則
@@ -406,4 +402,4 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL
 
 - リリースノート形式（Keep a Changelog 等）に寄せない
 - 既存履歴は追記方式で更新（過去エントリの大幅な書き換えは避ける）
-- `history.md` で十分な内容を steering / specs に二重化しない（Single Source of Truth）
+- `history.md` で十分な内容を docs/design / docs/specs に二重化しない（Single Source of Truth）

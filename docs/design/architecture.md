@@ -1,8 +1,12 @@
----
-inclusion: auto
----
-
 # アーキテクチャルール
+
+## 設計思想: 決定論的レンダリングパイプライン
+
+本システムのレンダリングパス（`ImageProcessorFunction`）は、Pillow（PIL）による**決定論的**な画素操作のみで構成され、拡散モデル等の生成AIをレンダリング処理そのものには使用しない。
+
+- **AI（Bedrock/Strands Agent）の役割は「自然言語→厳密パラメータへの翻訳」に限定される**。`AgentFunction`が解釈した結果（座標・色・フォント名等）は、`/images/composite`という同一の決定論的APIコントラクトを経由して`ImageProcessorFunction`に渡される。Agentがピクセルを直接生成・加工することはない
+- 同一パラメータからは常に同一のピクセル出力を返す。これはGemini（Nano Banana Pro）等の生成AI画像モデル（seed非対応・出力に再現性なし）との明確なアーキテクチャ上の差別化点であり、放送テロップ等の位置・色ズレが許容されない用途の前提となっている
+- 将来、生成AI（背景除去・画像生成等）を組み込む場合は、**Strands Agentの前処理ツールとして呼び出し、生成結果を`image1`〜`3`等の入力アセットとして`/images/composite`に渡す**構成とし、最終合成の決定論性は維持する
 
 ## 環境戦略
 
@@ -86,7 +90,7 @@ inclusion: auto
 | `image2` (double) | `(600, 100, 400, 300)` | `(600, 400, 300, 300)` |
 | `image1`〜`3` (triple) | (旧値群) | 上記 + `image3=(1520, 700, 300, 300)` |
 
-mode 判定は `image2` / `image3` の有無のみで決定（テキスト有無は影響しない）。詳細は `.claude/specs/image-composition/design.md §6` 参照。
+mode 判定は `image2` / `image3` の有無のみで決定（テキスト有無は影響しない）。詳細は `docs/specs/image-composition/design.md §6` 参照。
 
 ### 設定
 - バイナリメディアタイプ: 明示的に設定

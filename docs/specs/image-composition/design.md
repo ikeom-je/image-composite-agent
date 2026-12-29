@@ -1152,7 +1152,7 @@ JSON 読み込み失敗時のハードコードフォールバック値:
 | `video_format` 省略時 | XMF | MP4 | 動画ダウンロードの拡張子・MIMEタイプが変わる |
 | `image1` のみのデフォルト座標 | (100, 100, 400, 300) | (1700, 96, 200, 200) | 既存 API 利用者で座標未指定の画像配置が右上に変わる |
 
-**周知**: PR 本文の冒頭に「破壊的変更」セクション、`CHANGELOG.md` 記載、`steering/architecture.md` の API セクションに注記。
+**周知**: PR 本文の冒頭に「破壊的変更」セクション、`CHANGELOG.md` 記載、`docs/design/architecture.md` の API セクションに注記。
 
 ### 6.12 テスト方針
 

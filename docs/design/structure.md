@@ -1,7 +1,3 @@
----
-inclusion: auto
----
-
 # プロジェクト構造
 
 ## ルートディレクトリ
@@ -14,8 +10,18 @@ image-processor-api/
 ├── frontend/               # Vue.jsフロントエンドアプリケーション
 ├── test/                   # テストスイート
 ├── scripts/                # ユーティリティスクリプト
-├── docs/                   # ドキュメント
-├── .claude/                  # 仕様書・steering設定
+├── AGENTS.md               # 全エージェント共通ルール + プロジェクト固有(正)
+├── CLAUDE.md / GEMINI.md   # 各ハーネスの入口(AGENTS.md を取り込むだけ)
+├── .agents/                # スキル・エージェント定義・ハーネス固有事項(ハーネス非依存の正本)
+├── .claude/ .codex/ .gemini/  # 各ハーネスの設定(.claude/skills は .agents/ へのリンク)
+├── tools/                  # dot-agent の運用スクリプト(new-bolt・scan-sensitive・guard-bash 等)
+├── docs/
+│   ├── specs/<feature>/    # 機能仕様(requirements / design / tasks)
+│   ├── design/             # プロダクト・アーキテクチャ・技術スタック・構成・コード規約
+│   ├── process/            # 開発プロセス(lifecycle・git・test・review・release・workflows・roster)
+│   ├── product/templates/  # 企画テンプレート(PRFAQ・UX調査・ユーザーストーリー・UX設計)
+│   ├── knowledge/          # 知見の永続化(insights.md)
+│   └── work/<topic>/       # bolt の一時作業場(merge 時に削除)
 └── lambda-layers/          # Lambdaレイヤー（ffmpeg）
 ```
 
@@ -232,7 +238,8 @@ test/
 ## ドキュメント
 
 - `README.md` - メインプロジェクトドキュメント（日本語）
-- `CLAUDE.md` - Claude Code開発ガイド
+- `AGENTS.md` - 全エージェント共通の開発ルール(CLAUDE.md・GEMINI.md はこれを取り込む入口)
+- `docs/specs/` `docs/design/` `docs/process/` - 仕様書・設計文書・開発プロセス
 - `docs/api-testing-guide.md` - APIテストガイド
 - `history.md` - 変更履歴
 - `prompts.md` - 開発プロンプト

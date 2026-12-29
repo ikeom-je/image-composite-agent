@@ -1,5 +1,7 @@
 # カスタムルールプロンプト機能 - 実装タスク
 
+> 進捗の正は GitHub issue。このファイルは要件とタスクの対応表として残す（チェックボックスは過去の実装記録であり、新しい作業の進捗管理には使わない）。
+
 ## 関連ドキュメント
 
 - [requirements.md](requirements.md) — 要件・受入基準
@@ -17,25 +19,25 @@
 - [ ] requirements.md の対象Req（issue #8 → Req 1-7、issue #9 → Req 8-12）を読み返す
 - [ ] design.md の関連セクション（API設計 / Lambda実装 / CDK / フロント設計）を確認する
 - [ ] tasks.md の「Issue #8 タスク」または「Issue #9 タスク」のうち、未着手タスクを確認する
-- [ ] [`.claude/steering/git.md`](../../steering/git.md) のブランチ命名・worktree運用ルールを確認する
+- [ ] [`docs/process/git.md`](../../process/git.md) のブランチ命名・worktree運用ルールを確認する
 - [ ] 依存タスク（Issue #8 → Issue #9）の前提状態を確認する
 
 ### 🟡 各タスク実装前
 
 - [ ] 該当タスクの `_要件: X.X_` を requirements.md で参照し、Acceptance Criteria を確認
 - [ ] design.md の該当箇所のインターフェース・データモデルが現在の実装と整合しているか確認
-- [ ] [`.claude/steering/conventions.md`](../../steering/conventions.md) のコーディング規約を確認
-- [ ] [`.claude/steering/testing.md`](../../steering/testing.md) のテスト方針を確認
+- [ ] [`docs/design/conventions.md`](../../design/conventions.md) のコーディング規約を確認
+- [ ] [`docs/process/test.md`](../../process/test.md) のテスト方針を確認
 - [ ] テストファイル（単体/統合/E2E）を先に追加 or 雛形を整える（TDD推奨）
 
 ### 🟠 コミット前
 
 - [ ] 実装が requirements.md の Acceptance Criteria を満たしているか目視確認
-- [ ] 該当タスクのチェックボックスを `[x]` に更新（このファイル）
+- [ ] 該当 issue のチェックリストを更新（進捗の正は issue）
 - [ ] テストがローカルで通ること（`PYTHONPATH=lambda/python python3 -m unittest discover -s test/lambda` / `npm test` 等）
 - [ ] 既存機能への影響を確認（`POST /chat` 既存形式 / 既存UIの動作）
 - [ ] `cdk synth` が通ること（CDK変更時）
-- [ ] [`.claude/steering/git.md`](../../steering/git.md) のコミットメッセージ規約に沿うか
+- [ ] [`docs/process/git.md`](../../process/git.md) のコミットメッセージ規約に沿うか
 
 ### 🔴 PR作成前
 
