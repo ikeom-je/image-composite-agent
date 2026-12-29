@@ -71,7 +71,7 @@
 |---|---|---|---|
 | Lambda ユニット | `test/lambda/` | `PYTHONPATH=lambda/python python -m unittest discover -s test/lambda` | 個別関数・エラーハンドリング・エッジケース。外部依存(S3・boto3)はモック |
 | フロントエンド ユニット | `frontend/` | `cd frontend && npx vitest run` | ストア・コンポーネント・ユーティリティ |
-| API 統合 | `test/e2e/*.api.spec.ts` | `npm run test:api`(エージェントは下の「dev 環境での段階的な検証」のコマンドで Claude 系を呼ぶテストを除く) | エンドポイント・リクエスト/レスポンス・エラーコード |
+| API 統合 | `test/e2e/*.api.spec.ts` | `npm run test:api` | エンドポイント・リクエスト/レスポンス・エラーコード |
 | E2E | `test/e2e/*.spec.ts` | `npm run test:all-e2e`(upload・selection・integration だけ)。Chat Agent と Settings の画面は `npx playwright test --config=test/playwright.config.ts --project=chat-agent-tests --project=settings-tests` | ユーザーの操作フロー・UI |
 
 その他のコマンド:
@@ -103,11 +103,9 @@ export API_URL=$(aws cloudformation describe-stacks --stack-name ImageProcessorA
 # Chat の API テストは CHAT_API_URL を API_URL より優先する。別環境の値が残っているとそちらに送られるので、dev の値で上書きする
 export CHAT_API_URL=$(aws cloudformation describe-stacks --stack-name ImageProcessorApiStack-Dev \
   --query "Stacks[0].Outputs[?OutputKey=='ChatApiUrl'].OutputValue" --output text)
-# modelId を省くテストは対象環境の既定モデルを使う。既定が us.amazon.nova-* でなければ API テストを実行しない
+# modelId を省くテストは対象環境の既定モデルを使う。既定が us.amazon.nova-* でなければ API テストを実行しない(chat-agent.api.spec.ts も最初に確かめて止まる)
 curl -sS "${CHAT_API_URL}/models" | jq -r .default
-# npm run test:api は Claude 系モデルを呼ぶテスト(chat-agent.api.spec.ts の H2・H5)を含むので、エージェントは除いて実行する
-npx playwright test --config=test/playwright-api.config.ts --project=api-tests --reporter=list \
-  --grep-invert "H2: modelId指定|H5: アクセス未許可モデル"
+npx playwright test --config=test/playwright-api.config.ts --project=api-tests --reporter=list
 
 # 3. フロントエンド
 ./scripts/deploy.sh frontend dev

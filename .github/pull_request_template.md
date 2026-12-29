@@ -16,7 +16,7 @@ Closes #<issue番号>
 
 - 実行した検証コマンドと結果:
   - [ ] 正式グリーン判定(AGENTS.md「プロジェクト固有」のビルド2つ・テスト2つ)
-  - [ ] dev 環境の API テスト(API・Lambda を変えたとき。エージェントは docs/process/test.md「dev 環境での段階的な検証」のコマンドで、Claude 系を呼ぶテストを除く)
+  - [ ] dev 環境の API テスト(API・Lambda を変えたとき。エージェントは docs/process/test.md「dev 環境での段階的な検証」のコマンドで実行する)
   - [ ] dev 環境の E2E テスト(画面を変えたとき。`npm run test:all-e2e`。Chat Agent・Settings の画面は docs/process/test.md の E2E の行)
   - [ ] Chat Agent の API テスト(Agent を変えたとき。Nova 系モデルのみ)
 - レビュー往復の記録(レビュアーのモデル・指摘・採否と理由):

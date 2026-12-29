@@ -22,7 +22,7 @@
  * - H2: POST /chat + modelId（モデル指定送信）
  * - H3: 不正modelIdで400エラー
  * - H4: レスポンスにmodelId/modelName含む
- * - H5: アクセス未許可モデルで403エラー
+ * - H5: アクセス未許可モデルで403エラー（Claude 系を呼ぶので test/lambda/test_agent_handler.py の単体テストへ移した）
  * - H6: 会話履歴にmodelId含む
  * - I1: 合成後に位置変更で再合成されメディアURL更新
  * - I2: 4連続操作（画像→動画→動画→画像）で全てメディアURL返却
@@ -59,6 +59,12 @@ test.describe('Chat Agent API テスト', () => {
       return
     }
     api = await playwright.request.newContext({ timeout: TEST_CONFIG.timeout })
+
+    // modelId を省くテストは既定モデルを使う。既定が Claude 系の環境では、POST /chat を送る前に止める（AGENTS.md「コストの制約」）
+    const modelsRes = await api.get(`${TEST_CONFIG.chatApiUrl}/models`)
+    expect(modelsRes.status()).toBe(200)
+    const { default: defaultModelId } = await modelsRes.json()
+    expect(defaultModelId, '既定モデルが Nova 系であること').toMatch(/^us\.amazon\.nova-/)
   })
 
   test.afterAll(async () => {
@@ -307,8 +313,10 @@ test.describe('Chat Agent API テスト', () => {
 
     test('H2: modelId指定でAgent応答が返ること', async () => {
       const modelsRes = await api.get(`${TEST_CONFIG.chatApiUrl}/models`)
-      const { models } = await modelsRes.json()
-      const targetModel = models[0]
+      const { models, default: defaultModelId } = await modelsRes.json()
+      // Claude 系は呼ばない。既定と違う Nova 系を選び、modelId の指定で既定から切り替わることを確かめる
+      const targetModel = models.find((m: any) => m.id.startsWith('us.amazon.nova-') && m.id !== defaultModelId)
+      expect(targetModel, '既定以外の Nova 系モデルが /chat/models にあること').toBeTruthy()
 
       const res = await api.post(TEST_CONFIG.chatApiUrl, {
         data: { sessionId: randomUUID(), message: 'ヘルプ', modelId: targetModel.id },
@@ -335,28 +343,6 @@ test.describe('Chat Agent API テスト', () => {
       const body = await sendMessage(api, randomUUID(), 'ヘルプ')
       expect(body.response.modelId).toBeTruthy()
       expect(body.response.modelName).toBeTruthy()
-    })
-
-    test('H5: アクセス未許可モデルで403エラーと分かりやすいメッセージが返ること', async () => {
-      // Claude Haiku 4.5がBedrockコンソールで未有効化の場合
-      const res = await api.post(TEST_CONFIG.chatApiUrl, {
-        data: {
-          sessionId: randomUUID(),
-          message: 'ヘルプ',
-          modelId: 'us.anthropic.claude-haiku-4-5-20251001-v1:0',
-        },
-        timeout: TEST_CONFIG.timeout,
-      })
-
-      // 403（モデル未有効化）or 200（有効化済み）のどちらか
-      if (res.status() === 403) {
-        const body = await res.json()
-        expect(body.error).toContain('アクセスが許可されていません')
-        expect(body.modelId).toBe('us.anthropic.claude-haiku-4-5-20251001-v1:0')
-      } else {
-        // モデルが有効化済みなら200が返る
-        expect(res.status()).toBe(200)
-      }
     })
 
     test('H6: 会話履歴にmodelIdが含まれること', async () => {
