@@ -115,3 +115,90 @@ merge せずに止め、理由を人間に伝える)。プロジェクトに合�
 
 merge 後にそのブランチへ戻って作業を続けない。続きがあるなら新しい bolt(新しい issue)を切る。
 merge された bolt 群を外(利用者)に出すときは [release.md](release.md) に従う。
+
+## このプロジェクトでの運用
+
+上の規定に加えて、image-composite-agent だけに当てはまること。上の規定と食い違う旧ルール
+(`feature/*`・`bugfix/*` ブランチ、`.worktrees/` への worktree 配置)は廃止し、上の規定に従う。
+
+### ブランチとデプロイ環境の対応
+
+| ブランチ | デプロイ先 | デプロイ方式 | 用途 |
+|---|---|---|---|
+| `bolt/<issue番号>-<topic>` | dev 環境(スタック名 `-Dev`) | 手動(`ENVIRONMENT=dev ./scripts/deploy.sh`) | 開発中の bolt の E2E 確認 |
+| `dev`(マージ先) | staging 環境(`-Staging`) | push で CI/CD が自動デプロイ | 統合テスト |
+| `main` | production 環境(サフィックスなし) | push で CI/CD が自動デプロイ | 安定リリース |
+
+```
+bolt/* ──PR──▶ dev ──release PR──▶ main
+   │             │                   │
+ dev環境      staging環境        production環境
+ (E2E)        (統合テスト)        (安定リリース)
+```
+
+- `dev`・`main` への直接 push は禁止。PR と CI(`ci.yml`)の成功が必須。
+- **PR は作った時点で止め、人間の指示があるまで merge しない**。`dev` への merge は staging への
+  自動デプロイを、`main` への merge は production への自動デプロイを起こすため、上の「人間のレビューを
+  待つ PR」の条件にかかわらず、このプロジェクトでは常に人間の判断を待つ。
+- リリースブランチ `release/v<MAJOR>.<MINOR>.<PATCH>`(`dev` から分岐 → `main` へ Merge Commit)の
+  手順は [release.md](release.md) の「このプロジェクトでの運用」。
+- ホットフィックスは `hotfix/<バージョン>-<topic>`(例: `hotfix/3.1.2-lambda-timeout`)を `main` から切り、
+  修正後に `main` と `dev` の両方へ PR を出す(`main` へは Rebase and Merge)。
+- force push は自分の bolt ブランチに限り `git push --force-with-lease` を使う。`dev`・`main` には使わない。
+- `.worktrees/` に残っている旧形式の worktree は、そのブランチの PR が閉じたら `git worktree remove` で片付ける
+  (新しい worktree は `.worktree/` に作る)。
+
+### コミットメッセージと PR タイトル
+
+- 日本語で書く。形式は `<type>(<scope>): <内容>`(例: `feat(api): baseOpacity を追加し、背景だけを薄くできるようにする`)。
+  上の規定どおり、1行目にもできるだけ Why を含め、本文に理由を書く。
+- type: `feat` `fix` `docs` `style` `refactor` `perf` `test` `chore` `ci`
+- scope(省略可): `lambda` `frontend` `cdk` `api` `s3` `video` `upload` `agent`
+- PR タイトルも同じ形式にする。リリース PR だけは `release(v<VERSION>): <概要>`。
+
+### issue・PR でのコミット参照
+
+- コミットは 7桁の短縮ハッシュで書く(衝突するときだけ 40桁)。
+- **ハッシュをバッククォートで囲まない**(インラインコード扱いになり、GitHub の自動リンクが効かなくなる)。
+
+```markdown
+- 3c0d5a6 feat(api): サムネイルURL追加
+```
+
+### PR のレビュー観点(このプロジェクトで必ず見ること)
+
+- コード規約([docs/design/conventions.md](../design/conventions.md))に従っている
+- テストがユニット・API・E2E の該当層にある([test.md](test.md) の「このプロジェクトでの運用」)
+- IAM 最小権限・入力バリデーション・CORS が崩れていない
+- 決定論的レンダリング(同一パラメータ→同一ピクセル)を崩していない
+- CDK の変更は `npx cdk diff` の結果を確認した
+- デバッグコード・不要な依存が無い
+- 下の「ドキュメント更新チェックリスト」を満たしている
+
+### ドキュメント更新チェックリスト(機能追加・変更時)
+
+変更の種別ごとに、同じ PR で更新するドキュメント。PR テンプレート
+([.github/pull_request_template.md](../../.github/pull_request_template.md))の確認項目はこの表と一致させる。
+`<feature>` は `docs/specs/` 配下の仕様書ディレクトリ名(`image-composition` / `strands-agent` /
+`custom-rules-prompt`)。
+
+| 変更種別 | 更新するファイル | 補足 |
+|---|---|---|
+| 新 API パラメータ(例: `baseOpacity`) | `docs/specs/<feature>/requirements.md`(Req・AC)+ `docs/specs/<feature>/design.md`(パラメータ表)+ `docs/design/architecture.md`(エンドポイント表) | バリデーション・デフォルト値・後方互換性も書く |
+| 新 Lambda エンドポイント(例: `/chat/models`) | `docs/design/architecture.md`(エンドポイント表)+ `docs/specs/<feature>/requirements.md`(Req)+ `docs/specs/<feature>/design.md`(API 設計) | リクエスト・レスポンス・エラー応答 |
+| 新環境変数 | `docs/design/tech.md`(環境変数一覧)+ `docs/specs/<feature>/design.md`(該当 Lambda の環境変数表)+ `.env.example`(開発者が設定するもの) | デフォルト値・用途・スコープ |
+| 新 Lambda 関数 | `docs/design/architecture.md`(Lambda 設計)+ `docs/design/structure.md`(依存関係図)+ `docs/specs/<feature>/design.md` | メモリ・タイムアウト・アーキテクチャ(X86_64/ARM_64) |
+| デプロイ手順 | [release.md](release.md) の「このプロジェクトでの運用」+ AGENTS.md「プロジェクト固有」のデプロイ行 | `scripts/deploy.sh` を変えたらコメントと Usage も |
+| 新テストコマンド | [test.md](test.md) の「このプロジェクトでの運用」+ `package.json`(scripts) | コマンド名・用途・引数 |
+| 依存パッケージ | `docs/design/tech.md`(該当節) | バージョン制約も |
+| CI/CD ワークフロー | [test.md](test.md)(GitHub Actions)+ [release.md](release.md)(CI/CD パイプライン) | トリガー・実行内容 |
+| バージョン更新(リリース時) | `package.json`(version)+ `docs/design/product.md`(バージョン) | 他のファイルにバージョンを直書きしない |
+| モジュール間依存 | `docs/design/structure.md`(Lambda モジュール間の依存関係図) | import 構造の変更時 |
+| 開発ルール・プロセス | AGENTS.md「プロジェクト固有」または `docs/process/` の該当ファイル | ハーネス固有の場所(CLAUDE.md・`.claude/` 等)には書かない |
+
+確認のしかた:
+
+- [ ] 変更したコードに対応する仕様書(`requirements.md`・`design.md`)の該当節を更新した
+- [ ] 上の表に当たる変更なら、そのファイルを更新した
+- [ ] 仕様書の Acceptance Criteria が実装と一致している
+- [ ] 対応する issue のチェックリストを更新した(進捗の正は issue。`tasks.md` のチェックボックスは使わない)

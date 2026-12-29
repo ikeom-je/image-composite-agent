@@ -56,3 +56,54 @@
 
 新しいユースケースが繰り返し発生したら、この表に「使う場面/フェーズ構成/パラメータ
 推奨値/注意」の4点でプロファイルを追記する(それ自体を bolt として回す)。
+
+## このプロジェクトでの運用
+
+image-composite-agent での bolt の進め方。どのプロファイルでも、流れの骨格は
+[AGENTS.md](../../AGENTS.md) の基本ワークフローと [bolt](../../.agents/skills/bolt/SKILL.md) スキルに従い、
+ここにはこのプロジェクト固有の確認先とコマンドだけを書く。
+
+### プロファイルの目安
+
+| 案件 | プロファイル |
+|---|---|
+| 公開 API のパラメータ追加・変更、Chat Agent のツール追加、データ形式の変更 | `design-first`(後方互換性が設計原則のため) |
+| 通常の機能追加・UI 改善 | `standard` |
+| 試作・技術検証(マルチクラウド比較など) | `mvp-sprint`(本実装の bolt で `design-first` に切り替える) |
+
+### 着手前に確認すること
+
+1. [AGENTS.md](../../AGENTS.md) の「プロジェクト固有」(設計原則・コマンド・Nova 限定ルール)
+2. 対象機能の仕様書 `docs/specs/<feature>/`(`requirements.md`・`design.md`。`tasks.md` は要件とタスクの対応表)
+3. 変更に関係する設計文書 `docs/design/`(新機能・構成変更なら `architecture.md`・`structure.md`、依存・環境変数なら `tech.md`、コードなら `conventions.md`)
+4. 親 issue・関連 issue・進行中の PR(`gh issue view <番号>`・`gh pr list`)
+
+### 機能開発の流れ
+
+1. **issue と bolt** — `tools/new-bolt.sh <topic> <issue番号>` で worktree を作る。依存関係は worktree の中で入れる
+   (`npm ci`・`cd frontend && npm ci`・`pip install -r lambda/python/requirements.txt -r lambda/python/requirements-test.txt`)
+2. **spec** — `docs/work/<topic>/spec.md` を書く。要件が仕様書に入るものは、同じ bolt で `docs/specs/<feature>/requirements.md` に
+   Req・Acceptance Criteria として足す(Acceptance Criteria をテストケースにする)
+3. **テストと実装** — 失敗するテストを先に書く。正式グリーン判定をローカルで通す
+4. **dev 環境での検証** — [test.md](test.md) の「dev 環境での段階的な検証」。実機確認が必要な PR は `preview` ラベルで PR Preview を使ってもよい
+5. **レビュー** — [review.md](review.md) のクロスモデルレビュー + [git.md](git.md) の「PR のレビュー観点」
+6. **issue への記録** — 区切りのコミットは、ハッシュと対応内容を issue にコメントする([git.md](git.md) の「issue・PR でのコミット参照」)
+7. **PR(→ `dev`)** — 検証記録と [git.md](git.md) のドキュメント更新チェックリストを満たして PR を作り、**人間の指示を待つ**
+8. **merge 後** — CI/CD が staging にデプロイし E2E(api)を流す。結果と CloudWatch を確認する
+   ([release.md](release.md) の「デプロイ後の確認」)。production へは release PR で出す
+
+### バグ修正の流れ
+
+1. **再現** — CloudWatch Logs で症状を確かめ、再現するテスト(ユニットまたは API)を先に書いて失敗を見る
+2. **修正** — 最小の修正でテストを通す。リグレッションテストとして残す
+3. **検証** — 正式グリーン判定 + dev 環境の該当テスト
+4. **PR** — 機能開発の 5〜8 と同じ。production の緊急修正は [git.md](git.md) のホットフィックスで出す
+
+### ローカル開発
+
+```bash
+npm ci && (cd frontend && npm ci)   # 初回
+npm run watch                       # TypeScript(CDK)のウォッチビルド
+cd frontend && npm run dev          # フロントエンド開発サーバー
+npm run synth && npm run diff       # CDK の変更確認
+```
