@@ -2,7 +2,7 @@
 
 ## 概要
 
-Image Compositorの全機能を自然言語で操作できるAIチャットエージェントを、Strands Agents SDKとAWS Bedrock（Claude Sonnet 4.5）を用いて構築する。
+Image Compositorの全機能を自然言語で操作できるAIチャットエージェントを、Strands Agents SDKとAWS Bedrock（既定は Nova 2 Lite。許可リストのモデルから選べる）を用いて構築する。
 
 > 関連spec: カスタムルールプロンプト機能（system promptへの動的ルール注入・管理画面UI）は [`../custom-rules-prompt/`](../custom-rules-prompt/) を参照（issue #8 / #9）。
 
@@ -10,11 +10,11 @@ Image Compositorの全機能を自然言語で操作できるAIチャットエ�
 
 ## Req 1: エージェントコア基盤
 
-**説明**: Strands Agents SDKを使用したAIエージェントのコアシステム。AWS Bedrockを通じてClaude Sonnet 4.5を利用し、自然言語で画像合成システムの操作を行う。
+**説明**: Strands Agents SDKを使用したAIエージェントのコアシステム。AWS Bedrockを通じて許可リストのモデル（既定は Nova 2 Lite）を利用し、自然言語で画像合成システムの操作を行う。
 
 **Acceptance Criteria**:
 - AC 1.1: Strands Agents SDK (`strands-agents`) を使用してエージェントが初期化できること
-- AC 1.2: AWS Bedrock の Claude Sonnet 4.5（US Cross-Region推論プロファイル）をモデルプロバイダーとして設定できること
+- AC 1.2: AWS Bedrock の許可リストのモデル（US Cross-Region推論プロファイル）をモデルプロバイダーとして設定できること（当初の Claude Sonnet 4.5 は Legacy のため AC 13.8 で Nova 2 Lite に置き換えた）
 - AC 1.3: 日本語のシステムプロンプトでエージェントが応答すること
 - AC 1.4: `@tool` デコレータで定義されたカスタムツールをエージェントが呼び出せること
 - AC 1.5: Lambda関数としてデプロイ可能であること（Python 3.12, ARM64）
@@ -178,21 +178,21 @@ Image Compositorの全機能を自然言語で操作できるAIチャットエ�
   ```json
   {
     "models": [
-      { "id": "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "name": "Claude Sonnet 4.5", "provider": "Anthropic", "description": "高精度・バランス型" },
       { "id": "us.anthropic.claude-haiku-4-5-20251001-v1:0", "name": "Claude Haiku 4.5", "provider": "Anthropic", "description": "高速・低コスト" },
       { "id": "us.amazon.nova-2-lite-v1:0", "name": "Nova 2 Lite", "provider": "Amazon", "description": "AWS製・低コスト・マルチモーダル" },
       { "id": "us.amazon.nova-micro-v1:0", "name": "Nova Micro", "provider": "Amazon", "description": "AWS製・最小コスト" }
     ],
-    "default": "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+    "default": "us.amazon.nova-2-lite-v1:0"
   }
   ```
 
 - AC 13.2: モデルIDは許可リスト（`ALLOWED_MODELS`）方式で管理すること（インジェクション防止）
-- AC 13.3: `POST /chat` のリクエストボディに `modelId` を指定でき、許可リスト外の値は400エラー（`Invalid modelId`）を返すこと
-- AC 13.4: `modelId` 未指定時は環境変数 `AGENT_MODEL_ID`（許可リスト外なら内部フォールバック値）を使用すること
-- AC 13.5: 環境変数 `AGENT_MODEL_ID` が許可リスト外の場合は警告ログを出力し、`us.anthropic.claude-sonnet-4-5-20250929-v1:0` にフォールバックすること
+- AC 13.3: `POST /chat` のリクエストボディに `modelId` を指定でき、許可リスト外の値は400エラー（`Invalid modelId`）を返すこと（AC 13.8 の置き換え対象は、置き換え先で処理する）
+- AC 13.4: `modelId` 未指定時は環境変数 `AGENT_MODEL_ID` を使用すること。`AGENT_MODEL_ID` が未設定なら警告ログを出さず `us.amazon.nova-2-lite-v1:0` を使用すること
+- AC 13.5: 環境変数 `AGENT_MODEL_ID` が許可リスト外の場合は警告ログを出力し、`us.amazon.nova-2-lite-v1:0` にフォールバックすること
 - AC 13.6: レスポンスに使用したモデル情報（`modelId`, `modelName`）を含めること
 - AC 13.7: モデルアクセスが未有効化（`AccessDeniedException`）の場合、403で日本語エラーメッセージとモデル名を返却すること
+- AC 13.8: Bedrock で Legacy になった Claude Sonnet 4.5（`us.anthropic.claude-sonnet-4-5-20250929-v1:0`）は `GET /chat/models` に含めず、`modelId` に指定された場合は 400 にせず `us.amazon.nova-2-lite-v1:0` で処理し、応答の `modelId`・`modelName` は Nova 2 Lite を返すこと（#123）
 
 
 ---

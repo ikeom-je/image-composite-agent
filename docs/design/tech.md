@@ -31,7 +31,7 @@
 - Strands Agents SDK: `strands-agents>=0.1.0,<1.0.0`（AIエージェントフレームワーク）
 - Strands Agents Tools: `strands-agents-tools>=0.1.0,<1.0.0`
 - Anthropic SDK: `anthropic>=0.40.0,<1.0.0`（型定義・補助）
-- AWS Bedrock: LLM推論（Claude Sonnet 4.5、Haiku等マルチモデル対応）
+- AWS Bedrock: LLM推論（Nova 2 Lite・Nova Micro・Claude Haiku 4.5 のマルチモデル対応）
 - BedrockModel: US Cross-Region推論プロファイル
 - DynamoDB: 会話履歴管理（ChatHistoryテーブル、TTL=7日）
 
@@ -54,12 +54,13 @@ Strands Agents は推論プロファイル経由でBedrockを呼び出す。Lamb
 
 | モデル | 推論プロファイルID | 備考 |
 |--------|-----------------|------|
-| Claude Sonnet 4.5 | `us.anthropic.claude-sonnet-4-5-20250929-v1:0` | デフォルト・高精度バランス型 |
 | Claude Haiku 4.5 | `us.anthropic.claude-haiku-4-5-20251001-v1:0` | 高速・低コスト |
-| Nova 2 Lite | `us.amazon.nova-2-lite-v1:0` | AWS製・低コスト・マルチモーダル |
+| Nova 2 Lite | `us.amazon.nova-2-lite-v1:0` | デフォルト・AWS製・低コスト・マルチモーダル |
 | Nova Micro | `us.amazon.nova-micro-v1:0` | AWS製・最小コスト |
 
 `agent_handler.py` の `ALLOWED_MODELS` で許可リストを管理し、リクエスト時の `modelId` バリデーションでインジェクションを防止する。
+
+Claude Sonnet 4.5(`us.anthropic.claude-sonnet-4-5-20250929-v1:0`)は Bedrock で Legacy になった(2026-10-08 から。提供終了は 2027-04-08)ため許可リストから外した。このモデル ID を指定したリクエストは、`agent_handler.py` の `REPLACED_MODELS` により 400 にせず Nova 2 Lite で処理する(#123)。
 
 ## AWSサービス
 
@@ -172,7 +173,7 @@ Lambda関数で使用（共通）:
 - `PATH` - バイナリパス（ffmpegを含む）
 
 Agent Lambda固有:
-- `AGENT_MODEL_ID` - デフォルト推論プロファイルID（実運用デフォルト: `us.amazon.nova-2-lite-v1:0`、CDKフォールバックも Nova 2 Lite。Claude Sonnet 4.5 / Haiku 等への切替も可能）。`ALLOWED_MODELS` に存在しない値が指定された場合は内部フォールバック値に切り替わる
+- `AGENT_MODEL_ID` - デフォルト推論プロファイルID（実運用デフォルト: `us.amazon.nova-2-lite-v1:0`、CDKフォールバックも Nova 2 Lite。Nova Micro・Claude Haiku 4.5 への切替も可能）。未設定または `ALLOWED_MODELS` に存在しない値の場合は、`agent_handler.py` の内部フォールバック値(Nova 2 Lite)に切り替わる
 - `RULES_TABLE` - カスタムルールプロンプトを格納する DynamoDB テーブル名（例: `ImageCompositor-Rules-dev`）
 - `RULES_MAX_PROMPT_CHARS` / `RULES_MAX_COUNT` / `RULES_MAX_COMBINED_CHARS` - ルール本文サイズ・件数・結合後文字数の上限（デフォルト: 10000 / 5 / 20000）
 - `BEDROCK_REGION` - BedrockModel が呼び出すリージョン（デフォルト: `us-east-1`）

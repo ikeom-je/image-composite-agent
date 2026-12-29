@@ -28,10 +28,19 @@
 
 ## agy のヘッドレスレビューはシェルコマンドを実行できない
 - 事実: `agy --mode plan -p "...git diff origin/dev...HEAD をレビュー..."` が「command 権限をヘッドレスでは確認できず自動拒否」で出力ゼロのまま終了した(終了コードは 0。記録日 2026-12-29)。
-- 知見: agy にレビューさせるときは、差分を `git diff -M origin/<マージ先>...HEAD -- <範囲> > <ファイル>` で書き出し、ファイルを読ませる依頼にする。終了コード 0 でも出力を確かめる。`--dangerously-skip-permissions` で回避しない。
+- 知見: agy にレビューさせるときは、差分を `git diff -M origin/<マージ先>...HEAD -- <範囲> > <ファイル>` で書き出し、依頼文と一緒に標準入力で渡す(`agy-delegate -m <モデルID> - < <ファイル>`)。ファイルを読ませる依頼も `read_file` の権限が同じく自動拒否されたことがある。終了コード 0 でも出力を確かめる。`--dangerously-skip-permissions` で回避しない。
 - 反映: 未反映(cross-review スキルの「実証済みの注意点」に足す候補)
 
 ## frontend の lint は設定ファイルが無く、CI でも結果を見ていない
 - 事実: `cd frontend && npm run lint` は 49 ファイルすべてで `Parsing error: The keyword 'import' is reserved` になる。リポジトリに ESLint の設定ファイルが無く、`ci.yml` の Lint ステップは `continue-on-error: true`(記録日 2026-12-29)。
 - 知見: lint の失敗を自分の変更のせいと決めつけない。直すときは設定ファイルを足す別の bolt にする(`npm run lint` は `--fix` 付きで、設定が直ると全ファイルを書き換えうる)。
 - 反映: AGENTS.md「プロジェクト固有」の lint 行に反映済み
+
+## Bedrock の Claude Sonnet 4.5 は Legacy 扱いで、/chat が 500 を返す
+- 事実: staging で `modelId` に `us.anthropic.claude-sonnet-4-5-20250929-v1:0` を指定した `POST /chat` は、Bedrock の `ConverseStream` が
+  `ResourceNotFoundException`(「Access denied. This Model is marked by provider as Legacy and you have not been actively using the model in the last 30 days」)
+  を返して 500 になる。例外名にもメッセージにも `AccessDenied` が無いので、`agent_handler.py` の 403 の判定に当たらない(記録日 2026-12-29。Claude 系を呼ばず、
+  staging の Lambda のログで確かめた)。
+- 知見: Chat の API テストが 500 で落ちたら、先に CloudWatch Logs の `Chat error` を見る(`aws logs filter-log-events --filter-pattern '"Chat error"'`)。
+  モデル側の状態(Legacy・未有効化)でも 500 になる。
+- 反映: Claude Sonnet 4.5 を許可リストから外し、指定されたら Nova 2 Lite で処理するようにした(#123)。モデル側の状態で 500 になる判定そのものは変えていない

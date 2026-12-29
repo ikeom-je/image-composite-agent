@@ -283,20 +283,20 @@ test.describe('Chat Agent E2Eテスト', () => {
       await expect(page.locator('input[type="radio"][name="model"]').first()).toBeVisible({ timeout: 15000 })
       const radios = page.locator('input[type="radio"][name="model"]')
       const count = await radios.count()
-      expect(count).toBeGreaterThanOrEqual(4)
+      expect(count).toBeGreaterThanOrEqual(3)
     })
 
     test('H2: モデル選択がリロード後も保持される', async ({ page }) => {
       await page.goto(`${FRONTEND_URL}/chat/settings`)
       await expect(page.locator('input[type="radio"][name="model"]').first()).toBeVisible({ timeout: 15000 })
 
-      // 2番目のモデルを選択
-      const secondRadio = page.locator('input[type="radio"][name="model"]').nth(1)
-      await secondRadio.click()
-      await expect(secondRadio).toBeChecked()
-
-      // 選択されたモデルのIDを取得
-      const selectedValue = await secondRadio.getAttribute('value')
+      // 既定（選択済み）のモデルを押しても選択は保存されないので、未選択の Nova 系を選ぶ（Claude 系は選ばない）。
+      // :not(:checked) のロケーターはクリック後に別の要素を指すので、先に ID を取って ID で固定する
+      const selectedValue = await page.locator('input[type="radio"][name="model"][value^="us.amazon.nova-"]:not(:checked)').first().getAttribute('value')
+      expect(selectedValue, '未選択の Nova 系モデルがあること').toBeTruthy()
+      const selectedRadio = page.locator(`input[type="radio"][name="model"][value="${selectedValue}"]`)
+      await selectedRadio.click()
+      await expect(selectedRadio).toBeChecked()
 
       // リロード
       await page.reload()
@@ -311,10 +311,10 @@ test.describe('Chat Agent E2Eテスト', () => {
       await goToChat(page)
       const select = page.locator('select')
       await expect(select).toBeVisible({ timeout: 15000 })
-      // 4つ以上のoption（モデル）がある
+      // 3つ以上のoption（モデル）がある。Claude Sonnet 4.5 は Legacy のため一覧から外した（#123）
       const options = select.locator('option')
       const count = await options.count()
-      expect(count).toBeGreaterThanOrEqual(4)
+      expect(count).toBeGreaterThanOrEqual(3)
     })
 
     test('H4: アシスタント応答にモデル名バッジが表示される', async ({ page }) => {

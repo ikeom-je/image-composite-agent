@@ -22,7 +22,7 @@
                                        ▼                                       ▼
                               ┌────────────────┐                    ┌───────────────────┐
                               │  DynamoDB      │                    │  AWS Bedrock      │
-                              │  RulesTable    │                    │  Claude Sonnet 4.5│
+                              │  RulesTable    │                    │  Nova 2 Lite 等   │
                               │  (PK: ruleId)  │                    └───────────────────┘
                               └───────┬────────┘
                                       │  Initial Import (Native)
