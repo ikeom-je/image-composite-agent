@@ -1,0 +1,12 @@
+# allowlist — リポジトリ外で参照してよいディレクトリ。このファイルを .agents/allowlist.txt に
+# コピーして使う(allowlist.txt は個人のパスを書くため gitignore 済み)。
+# 書式: <パス> [rw]  パスは /絶対パス か ~/ホーム相対パス(存在するディレクトリ)。
+#       第2欄を省略すると読み取りのみ、rw で読み書き。denylist に該当するものは無効。
+# アプリ・システムごとに ## 見出しのコメントでまとめる。反映: ./tools/dir-access.sh sync
+
+## shared-lib
+# /opt/shared-lib
+# /opt/shared-lib-work rw
+## user-app
+# ~/develop/shared-app
+# ~/develop/shared-app-output rw

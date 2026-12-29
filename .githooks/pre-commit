@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -u
+
+root=$(git rev-parse --show-toplevel) || exit 2
+exec "$root/tools/scan-sensitive.sh" scan --staged

@@ -1,0 +1,8 @@
+{
+  "contextFileName": "AGENTS.md",
+  "autoAccept": false,
+  "excludeTools": [
+    "run_shell_command(rm -rf)",
+    "run_shell_command(git push --force)"
+  ]
+}

@@ -1,0 +1,1 @@
+../../.agents/agents/codex-worker.md
