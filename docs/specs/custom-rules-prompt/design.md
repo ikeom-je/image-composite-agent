@@ -618,10 +618,8 @@ window.addEventListener('beforeunload', (e) => {
 ### 9.1 デプロイ手順
 
 ```bash
-source .env.local
-
-# dev 環境（手動）
-ENVIRONMENT=dev ./scripts/deploy.sh
+# dev 環境（手動）。環境は第2引数で渡す（deploy.sh が .env.local を読んでから環境を決めるため。AGENTS.md「プロジェクト固有」）
+./scripts/deploy.sh all dev
 # 初回: DynamoDB Native Import で JAA ルールが自動投入される
 
 # 既存テーブルにデフォルトルールを再投入したい場合
@@ -637,7 +635,7 @@ ENVIRONMENT=dev ./scripts/seed-rules.sh --overwrite # 強制上書き
 ### 9.3 ロールバック
 
 - DynamoDB のデータは削除しない方針（dev/staging では新規テーブル作成時のみ）
-- API/UIの不具合時は CloudFormation rollback で前バージョンへ戻す
+- API/UIの不具合時は [docs/process/release.md](../../process/release.md) の「ロールバック」（`git revert` の PR）で前バージョンへ戻す。CloudFormation の `rollback-stack` はデプロイが失敗して止まったスタックにしか使えない
 - デフォルトルールが破損した場合は `seed-rules.sh --overwrite` でリセット
 
 ---

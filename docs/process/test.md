@@ -100,6 +100,11 @@ npm run test:integration      # 統合 E2E
 # 2. API テスト
 export API_URL=$(aws cloudformation describe-stacks --stack-name ImageProcessorApiStack-Dev \
   --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+# Chat の API テストは CHAT_API_URL を API_URL より優先する。別環境の値が残っているとそちらに送られるので、dev の値で上書きする
+export CHAT_API_URL=$(aws cloudformation describe-stacks --stack-name ImageProcessorApiStack-Dev \
+  --query "Stacks[0].Outputs[?OutputKey=='ChatApiUrl'].OutputValue" --output text)
+# modelId を省くテストは対象環境の既定モデルを使う。既定が us.amazon.nova-* でなければ API テストを実行しない
+curl -sS "${CHAT_API_URL}/models" | jq -r .default
 # npm run test:api は Claude 系モデルを呼ぶテスト(chat-agent.api.spec.ts の H2・H5)を含むので、エージェントは除いて実行する
 npx playwright test --config=test/playwright-api.config.ts --project=api-tests --reporter=list \
   --grep-invert "H2: modelId指定|H5: アクセス未許可モデル"
