@@ -4,7 +4,7 @@
 
 本システムのレンダリングパス（`ImageProcessorFunction`）は、Pillow（PIL）による**決定論的**な画素操作のみで構成され、拡散モデル等の生成AIをレンダリング処理そのものには使用しない。
 
-- **AI（Bedrock/Strands Agent）の役割は「自然言語→厳密パラメータへの翻訳」に限定される**。`AgentFunction`が解釈した結果（座標・色・フォント名等）は、`/images/composite`という同一の決定論的APIコントラクトを経由して`ImageProcessorFunction`に渡される。Agentがピクセルを直接生成・加工することはない
+- **AI（Bedrock/Strands Agent）の役割は「自然言語→厳密パラメータへの翻訳」に限定される**。`AgentFunction`が解釈した結果（座標・色・フォント名等）は、`/images/composite`（`ImageProcessorFunction`）と同じ決定論的な合成関数`create_composite_image`（`lambda/python/image_compositor.py`）に渡される（Agent Lambda 内で直接呼び、HTTP は経由しない）。Agentがピクセルを直接生成・加工することはない
 - 同一パラメータからは常に同一のピクセル出力を返す。これはGemini（Nano Banana Pro）等の生成AI画像モデル（seed非対応・出力に再現性なし）との明確なアーキテクチャ上の差別化点であり、放送テロップ等の位置・色ズレが許容されない用途の前提となっている
 - 将来、生成AI（背景除去・画像生成等）を組み込む場合は、**Strands Agentの前処理ツールとして呼び出し、生成結果を`image1`〜`3`等の入力アセットとして`/images/composite`に渡す**構成とし、最終合成の決定論性は維持する
 
@@ -14,7 +14,7 @@
 
 | 環境 | スタック名サフィックス | ブランチ | デプロイ方式 |
 |------|---------------------|---------|------------|
-| dev | `-Dev` | feature/*, bugfix/* | 手動（ローカルから） |
+| dev | `-Dev` | `bolt/<issue番号>-<topic>` | 手動（ローカルから） |
 | staging | `-Staging` | dev | CI/CD自動 |
 | production | (なし) | main | CI/CD自動 |
 | **PR preview** | `-Dev-Pr<num>` | PR ブランチ（`preview` ラベル） | CI/CD自動（backend + frontend 両方、per-PR で完全独立） |
@@ -23,7 +23,7 @@
 - CloudFormationスタック名にサフィックスを付与して同一アカウント内でリソースを分離
 - 例: `ImageProcessorApiStack-Dev`, `ImageProcessorApiStack-Staging`, `ImageProcessorApiStack`
 - 各環境のS3バケット、Lambda関数、API Gateway、CloudFront等はすべて独立
-- 環境変数 `ENVIRONMENT` で dev / staging / prod を切り替え
+- 環境名は dev / staging / production（`scripts/deploy.sh` の第2引数。省略時は環境変数 `ENVIRONMENT`）
 
 ### 環境ごとの設定差異
 - **dev**: デバッグモード有効、ログレベルDEBUG

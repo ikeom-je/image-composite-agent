@@ -41,7 +41,7 @@
 
 ### 🔴 PR作成前
 
-- [ ] 全タスクのチェックボックスが更新されている
+- [ ] 該当 issue のチェックリストが更新されている（tasks.md のチェックボックスは更新しない）
 - [ ] requirements.md の対象Reqの全Acceptance Criteriaが満たされている
 - [ ] design.md と実装の差分が大きい場合は design.md を更新する
 - [ ] CHANGELOG的な観点で重要な変更を PR 説明に箇条書きする

@@ -81,7 +81,10 @@ image-composite-agent での bolt の進め方。どのプロファイルでも�
 ### 機能開発の流れ
 
 1. **issue と bolt** — `tools/new-bolt.sh <topic> <issue番号>` で worktree を作る。依存関係は worktree の中で入れる
-   (`npm ci`・`cd frontend && npm ci`・`pip install -r lambda/python/requirements.txt -r lambda/python/requirements-test.txt`)
+   (`npm ci`・`cd frontend && npm ci`・`pip install -r lambda/python/requirements.txt -r lambda/python/requirements-test.txt`)。
+   `lambda-layers/ffmpeg-layer.zip` は git 管理外で、`npx cdk synth` と dev デプロイに要る。synth だけならダミーで足りる
+   (`mkdir -p lambda-layers && echo dummy | zip lambda-layers/ffmpeg-layer.zip -`。ci.yml と同じ)。dev デプロイの前には
+   `bash scripts/create-ffmpeg-layer.sh` で実物を作る
 2. **spec** — `docs/work/<topic>/spec.md` を書く。要件が仕様書に入るものは、同じ bolt で `docs/specs/<feature>/requirements.md` に
    Req・Acceptance Criteria として足す(Acceptance Criteria をテストケースにする)
    コンポーネント構造・データモデル・API 設計は `docs/specs/<feature>/design.md` に従い、変えるなら同じ bolt で design.md も直す。

@@ -102,10 +102,12 @@ subagent・委譲先として起動されたときは、エージェント定義
 - ビルド: `npm run build`(CDK)/ `cd frontend && npm run build`
 - テスト: `PYTHONPATH=lambda/python python -m unittest discover -s test/lambda`(Lambda)/ `cd frontend && npx vitest run`(フロントエンド)。
   API・E2E はデプロイ済み環境に対して実行する([test.md](docs/process/test.md) の「このプロジェクトでの運用」)
-- 正式グリーン判定: 上のビルド2つとテスト2つがすべて成功すること(CI の `ci.yml` と同じ範囲。CDK を変えたら `npx cdk synth --quiet` も)
-- lint: `cd frontend && npm run lint`
-- デプロイ: dev は `ENVIRONMENT=dev ./scripts/deploy.sh [all|backend|frontend]`(`.env.local` は deploy.sh が読む。エージェントは
-  `.env.local` を開かない)。staging・production は CI/CD のみ。手順は [release.md](docs/process/release.md) の「このプロジェクトでの運用」
+- 正式グリーン判定: 上のビルド2つとテスト2つがすべて成功すること(CI の `ci.yml` で失敗になる範囲。`ci.yml` は `npx cdk synth --quiet` も
+  実行するので、CDK を変えたらそれも。synth の準備は [workflows.md](docs/process/workflows.md) の「機能開発の流れ」1)
+- lint: `cd frontend && npm run lint`(`--fix` 付きでファイルを書き換える)。いまは ESLint の設定ファイルが無く、すべてのファイルが
+  構文エラーになるため、正式グリーン判定に入れない(`ci.yml` も `continue-on-error: true` で結果を見ていない)
+- デプロイ: dev は `./scripts/deploy.sh <all|backend|frontend> dev`(環境は必ず第2引数で渡す。deploy.sh は `.env.local` を読み込んでから
+  環境を決めるので、コマンドの前に付けた `ENVIRONMENT=` は `.env.local` の値に負ける。エージェントは `.env.local` を開かない)。staging・production は CI/CD のみ。手順は [release.md](docs/process/release.md) の「このプロジェクトでの運用」
 - バージョニング: SemVer。バージョンは `package.json` と [docs/design/product.md](docs/design/product.md) にだけ書く。リリースノートの対象読者は API 利用者と開発者
 - 文書の場所: 機能仕様 `docs/specs/<feature>/`(requirements・design・tasks)/ 設計 `docs/design/` / プロセス `docs/process/`。
   変更の種別ごとに更新する文書は [git.md](docs/process/git.md) の「ドキュメント更新チェックリスト」

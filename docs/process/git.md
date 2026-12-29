@@ -125,7 +125,7 @@ merge された bolt 群を外(利用者)に出すときは [release.md](release
 
 | ブランチ | デプロイ先 | デプロイ方式 | 用途 |
 |---|---|---|---|
-| `bolt/<issue番号>-<topic>` | dev 環境(スタック名 `-Dev`) | 手動(`ENVIRONMENT=dev ./scripts/deploy.sh`) | 開発中の bolt の E2E 確認 |
+| `bolt/<issue番号>-<topic>` | dev 環境(スタック名 `-Dev`) | 手動(`./scripts/deploy.sh all dev`) | 開発中の bolt の E2E 確認 |
 | `dev`(マージ先) | staging 環境(`-Staging`) | push で CI/CD が自動デプロイ | 統合テスト |
 | `main` | production 環境(サフィックスなし) | push で CI/CD が自動デプロイ | 安定リリース |
 
@@ -139,11 +139,14 @@ bolt/* ──PR──▶ dev ──release PR──▶ main
 - `dev`・`main` への直接 push は禁止。PR と CI(`ci.yml`)の成功が必須。
 - **PR は作った時点で止め、人間の指示があるまで merge しない**。`dev` への merge は staging への
   自動デプロイを、`main` への merge は production への自動デプロイを起こすため、上の「人間のレビューを
-  待つ PR」の条件にかかわらず、このプロジェクトでは常に人間の判断を待つ。
+  待つ PR」の条件にかかわらず、このプロジェクトでは常に人間の判断を待つ。人間の merge 指示がこのプロジェクトでの承認にあたる
+  (クロスモデルレビューは承認の代わりにならない)。
 - リリースブランチ `release/v<MAJOR>.<MINOR>.<PATCH>`(`dev` から分岐 → `main` へ Merge Commit)の
   手順は [release.md](release.md) の「このプロジェクトでの運用」。
 - ホットフィックスは `hotfix/<バージョン>-<topic>`(例: `hotfix/3.1.2-lambda-timeout`)を `main` から切り、
-  修正後に `main` と `dev` の両方へ PR を出す(`main` へは Rebase and Merge)。
+  修正後に `main` と `dev` の両方へ PR を出し、どちらも Rebase and Merge で入れる。issue を閉じる `Closes #<番号>` は `dev` 向けの
+  PR にだけ書き、`main` 向けの PR には `Refs #<番号>` と書く(GitHub の既定ブランチは `dev` で、キーワードで issue が閉じるのは
+  既定ブランチへの merge のときだけ)。
 - force push は自分の bolt ブランチに限り `git push --force-with-lease` を使う。`dev`・`main` には使わない。
 - `.worktrees/` に残っている旧形式の worktree は、そのブランチの PR が閉じたら `git worktree remove` で片付ける
   (新しい worktree は `.worktree/` に作る)。
@@ -172,6 +175,7 @@ bolt/* ──PR──▶ dev ──release PR──▶ main
 - IAM 最小権限・入力バリデーション・CORS が崩れていない
 - 決定論的レンダリング(同一パラメータ→同一ピクセル)を崩していない
 - CDK の変更は `npx cdk diff` の結果を確認した
+- 性能が退行していない(Lambda の実行時間・コールドスタート。測り方は [release.md](release.md) の「Lambda のコールドスタート計測」)
 - デバッグコード・不要な依存が無い
 - 下の「ドキュメント更新チェックリスト」を満たしている
 

@@ -63,7 +63,7 @@ image-composite-agent のデプロイ・リリース・監視の手順。GO 判�
 
 | 環境 | サフィックス | デプロイ |
 |---|---|---|
-| dev | `-Dev` | 手動: `ENVIRONMENT=dev ./scripts/deploy.sh [all\|backend\|frontend]`(`.env.local` は deploy.sh が読む) |
+| dev | `-Dev` | 手動: `./scripts/deploy.sh <all\|backend\|frontend> dev`(環境は第2引数で渡す。AGENTS.md「プロジェクト固有」のデプロイ) |
 | staging | `-Staging` | `dev` への push で CI/CD が自動 |
 | production | なし | `main` への push で CI/CD が自動 |
 
@@ -93,27 +93,33 @@ image-composite-agent のデプロイ・リリース・監視の手順。GO 判�
    ```bash
    API_URL=$(aws cloudformation describe-stacks --stack-name ImageProcessorApiStack<サフィックス> \
      --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
-   curl -sS -o /dev/null -w "HTTP %{http_code}\n" "${API_URL}images/composite?image1=test&image2=transparent&format=png"
+   # ApiUrl は .../images/composite まで含むので、パスを足さない
+   curl -sS -o /dev/null -w "HTTP %{http_code}\n" "${API_URL}?image1=test&image2=transparent&format=png"
    ```
 4. フロントエンド: CloudFront の URL で画面とヘッダーのバージョン表記、`config.json` の `version`・`buildHash` が新しいこと
 5. CloudFront の無効化は `index.html` などを即時に反映したいときだけ(`config.json` は TTL が短い)
-6. デプロイ後 5〜10分、Lambda のエラー率とレイテンシを見る(`/aws/lambda/ImageProcessor*`・`/aws/lambda/AgentFunction*`)
+6. デプロイ後 5〜10分、Lambda のエラー率とレイテンシを見る(ロググループは `/aws/lambda/image-processor-function`・`/aws/lambda/agent-handler-function` に、小文字の環境サフィックス
+   `-dev`・`-staging` を付けた名前。production は付かず、dev は開発者 ID が足されることがある。実名は
+   `aws logs describe-log-groups --log-group-name-prefix /aws/lambda/image-processor-function` で確かめる)
 
 ### ロールバック
 
 第一選択は `git revert` による再デプロイ(履歴が残る)。戻したあとは必ず「デプロイ後の確認」をやり直す。
 
 ```bash
-# 1(推奨): main で revert して push → deploy.yml が production に再デプロイ
-git checkout main && git pull origin main
+# 1(推奨): main から切ったブランチで revert し、main への PR にする(main・dev へは直接 push しない)。
+#    人間が merge すると deploy.yml が production に再デプロイする。dev への取り込みは git.md のホットフィックスと同じ
+git fetch origin && git checkout -b hotfix/<バージョン>-revert-<topic> origin/main
 git revert <commit-hash>          # merge コミットなら -m 1
-git push origin main
+git push -u origin hotfix/<バージョン>-revert-<topic>
+gh pr create --base main --title "fix: <戻す内容> を revert する" --body "Refs #<番号>"
 
-# 2(CI/CD が壊れているときだけ): 前のリリースタグから手動デプロイ
-git checkout <前のタグ>           # 例: v3.1.1
-ENVIRONMENT=production ./scripts/deploy.sh
+# 2(CI/CD が壊れているときだけ。人間が実行する): 前のリリースタグから手動デプロイ
+git checkout v<前のVERSION>
+./scripts/deploy.sh all production   # 環境は第2引数で渡す(前に付けた ENVIRONMENT= は .env.local の値に負ける)
 
-# 3(直前のデプロイの取り消しだけ): CloudFormation のロールバック
+# 3(デプロイが失敗して UPDATE_FAILED などで止まったスタックだけ): 直前の安定状態へ戻す。
+#    完了済み(UPDATE_COMPLETE)のデプロイは戻せないので、そのときは 1 を使う
 aws cloudformation rollback-stack --stack-name ImageProcessorApiStack<サフィックス>
 ```
 
@@ -121,6 +127,7 @@ aws cloudformation rollback-stack --stack-name ImageProcessorApiStack<サフィ�
 
 - SemVer(MAJOR: 破壊的変更 / MINOR: 後方互換の機能追加 / PATCH: バグ修正)。バージョンは `package.json` と
   [docs/design/product.md](../design/product.md) にだけ書く。
+- タグは `main` の merge コミットに付ける(上の「バージョニングとタグ」の「マージ先ブランチ」は、このプロジェクトでは `main` と読む)。
 - タグ: `v<VERSION>`(本番)・`v<VERSION>-rc.<n>`(リリース候補)・`v<VERSION>-beta.<n>`(ベータ)。
 - リリースブランチ: `release/v<VERSION>` を `dev`(staging で検証済み)から切り、`main` へ **Merge Commit** で入れる(squash しない)。
 
@@ -139,15 +146,16 @@ aws cloudformation rollback-stack --stack-name ImageProcessorApiStack<サフィ�
 5. 「デプロイ後の確認」を行う
 6. タグを付けて push する: `git checkout main && git pull origin main && git tag -a v<VERSION> -m "Release v<VERSION>" && git push origin v<VERSION>`
 7. GitHub Release を作る: `gh release create v<VERSION> --title "v<VERSION>" --notes "<リリースノート>"`
-8. `main` を `dev` に取り込む(release PR の merge コミットで履歴をそろえる):
-   `git checkout dev && git pull origin dev && git merge origin/main && git push origin dev`
+8. `main` を `dev` に取り込む PR を作り、人間の指示で Merge Commit により merge する(release PR の merge コミットで履歴をそろえる。
+   `dev` へは直接 push しない):
+   `gh pr create --base dev --head main --title "chore: v<VERSION> の main を dev に取り込む" --body "<release PR の番号>"`
 
 ### 監視・保守
 
 - **日次**: CloudWatch ダッシュボード(エラー率・Lambda 実行時間・API レイテンシ)、Cost Explorer
 - **週次**: テストカバレッジ、パフォーマンス、利用者のフィードバック、技術的負債、依存関係の更新、
-  セキュリティアドバイザリ、古いブランチと worktree の片付け
-- **月次**: ドキュメントの見直し、コストの傾向、パフォーマンス最適化
+  CloudWatch ログの確認、セキュリティアドバイザリ、古いブランチと worktree の片付け
+- **月次**: ドキュメントの見直し、コストの傾向、パフォーマンス最適化、バックアップ検証
 - **四半期**: 主要な依存の更新、アーキテクチャレビュー、セキュリティ監査、障害復旧テスト
 - **インシデント**: 検知(CloudWatch アラーム)→ 評価(ログ・メトリクス)→ 緩和(ロールバックかホットフィックス)→
   解決 → 記録(知見は [docs/knowledge/](../knowledge/README.md) に残す)
@@ -157,10 +165,11 @@ aws cloudformation rollback-stack --stack-name ImageProcessorApiStack<サフィ�
 フォントや大きなライブラリを Lambda に同梱するときは、コールドスタートへの影響を CloudWatch Logs Insights で測る。
 
 ```bash
-FUNC_NAME=$(aws cloudformation list-stack-resources --stack-name ImageProcessorApiStack<サフィックス> \
-  --query "StackResourceSummaries[?ResourceType=='AWS::Lambda::Function' && contains(LogicalResourceId, 'ImageProcessor')].PhysicalResourceId" \
-  --output text)
-aws logs start-query --log-group-name "/aws/lambda/${FUNC_NAME}" \
+# ロググループ名は CDK が決めている(関数の物理名からは組み立てられない)。対象環境のものを選ぶ
+aws logs describe-log-groups --log-group-name-prefix /aws/lambda/image-processor-function \
+  --query "logGroups[].logGroupName" --output text
+LOG_GROUP=/aws/lambda/image-processor-function   # 上の出力から選ぶ(production はこの名前のまま)
+aws logs start-query --log-group-name "${LOG_GROUP}" \
   --start-time $(($(date +%s) - 3600)) --end-time $(date +%s) \
   --query-string 'fields @timestamp, @initDuration, @duration | filter @type = "REPORT" | stats avg(@initDuration), max(@initDuration), avg(@duration), count() by bin(5m)'
 ```

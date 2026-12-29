@@ -71,13 +71,12 @@
 |---|---|---|---|
 | Lambda ユニット | `test/lambda/` | `PYTHONPATH=lambda/python python -m unittest discover -s test/lambda` | 個別関数・エラーハンドリング・エッジケース。外部依存(S3・boto3)はモック |
 | フロントエンド ユニット | `frontend/` | `cd frontend && npx vitest run` | ストア・コンポーネント・ユーティリティ |
-| API 統合 | `test/e2e/*.api.spec.ts` | `npm run test:api` | エンドポイント・リクエスト/レスポンス・エラーコード |
-| E2E | `test/e2e/*.spec.ts` | `npm run test:all-e2e` | ユーザーの操作フロー・UI |
+| API 統合 | `test/e2e/*.api.spec.ts` | `npm run test:api`(エージェントは下の「dev 環境での段階的な検証」のコマンドで Claude 系を呼ぶテストを除く) | エンドポイント・リクエスト/レスポンス・エラーコード |
+| E2E | `test/e2e/*.spec.ts` | `npm run test:all-e2e`(upload・selection・integration だけ)。Chat Agent と Settings の画面は `npx playwright test --config=test/playwright.config.ts --project=chat-agent-tests --project=settings-tests` | ユーザーの操作フロー・UI |
 
 その他のコマンド:
 
 ```bash
-npm run test:comprehensive    # すべてのテスト
 npm run test:upload           # アップロード E2E
 npm run test:selection        # 画像選択 E2E
 npm run test:integration      # 統合 E2E
@@ -95,16 +94,18 @@ npm run test:integration      # 統合 E2E
 ```
 
 ```bash
-# 1. バックエンド(scripts/deploy.sh が .env.local を読み込む)
-ENVIRONMENT=dev ./scripts/deploy.sh backend
+# 1. バックエンド(環境は第2引数で渡す。deploy.sh は .env.local を読み込んでから環境を決める)
+./scripts/deploy.sh backend dev
 
 # 2. API テスト
 export API_URL=$(aws cloudformation describe-stacks --stack-name ImageProcessorApiStack-Dev \
   --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
-npm run test:api
+# npm run test:api は Claude 系モデルを呼ぶテスト(chat-agent.api.spec.ts の H2・H5)を含むので、エージェントは除いて実行する
+npx playwright test --config=test/playwright-api.config.ts --project=api-tests --reporter=list \
+  --grep-invert "H2: modelId指定|H5: アクセス未許可モデル"
 
 # 3. フロントエンド
-ENVIRONMENT=dev ./scripts/deploy.sh frontend
+./scripts/deploy.sh frontend dev
 
 # 4. E2E テスト
 export FRONTEND_URL=$(aws cloudformation describe-stacks --stack-name FrontendStack-Dev \
