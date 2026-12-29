@@ -1,57 +1,45 @@
 <!--
-PRタイトルは以下の形式に従ってください:
-  <type>(<scope>): <内容>
-  例: feat(api): baseOpacity追加 / fix(agent): Bedrockリージョン設定修正
-
-詳細は .claude/steering/git.md の「コミットメッセージ」「プルリクエストガイドライン」を参照。
+PR タイトルは `<type>(<scope>): <内容>` の形式(例: feat(api): baseOpacity を追加し、背景だけを薄くできるようにする)。
+リリース PR だけは `release(v<VERSION>): <概要>`。詳細は docs/process/git.md の「このプロジェクトでの運用」。
+この PR は作った時点で止め、人間の指示があるまで merge しない(dev への merge は staging への自動デプロイになる)。
 -->
+
+Closes #<issue番号>
 
 ## 概要
 
-<!-- この変更の目的を1〜3文で簡潔に説明 -->
+<!-- この変更の目的(Why)を1〜3文で -->
 
-## 変更内容
+## 検証記録
 
-<!-- 主な変更点を箇条書きで -->
+<!-- 成功の主張ではなく、実行したコマンドと結果を書く(AGENTS.md「原則: 証拠」) -->
 
--
--
-
-## テスト
-
-<!-- 該当するチェックボックスにチェックを入れる -->
-
-- [ ] ユニットテストが通過（`npm run test:lambda`）
-- [ ] APIテストが通過（`npm run test:api`）
-- [ ] E2Eテストが通過（`npm run test:all-e2e` 等）
-- [ ] Chat Agent APIテストが通過（該当する場合: `CHAT_API_URL=... npx playwright test --config=test/playwright-api.config.ts --grep "Chat Agent"`）
-- [ ] 手動テスト完了（dev/staging環境で動作確認）
+- 実行した検証コマンドと結果:
+  - [ ] 正式グリーン判定(AGENTS.md「プロジェクト固有」のビルド2つ・テスト2つ)
+  - [ ] dev 環境の API テスト(`npm run test:api`。API・Lambda を変えたとき)
+  - [ ] dev 環境の E2E テスト(`npm run test:all-e2e` 等。画面を変えたとき)
+  - [ ] Chat Agent の API テスト(Agent を変えたとき。Nova 系モデルのみ)
+- レビュー往復の記録(レビュアーのモデル・指摘・採否と理由):
+- 使ったモデルと effort(docs/process/roster.md):
+- knowledge dump:(docs/knowledge/insights.md への追記、または「なし」)
+- エスカレーション・未解決事項:(あれば)
 
 ## ドキュメント更新確認
 
-<!--
-該当する変更がある場合、対応ドキュメントの更新確認チェックを入れる。
-詳細は .claude/steering/git.md の「ドキュメント更新チェックリスト」参照。
-`<feature>` は仕様書ディレクトリ名（`image-composition` または `strands-agent`）。
--->
+<!-- docs/process/git.md の「ドキュメント更新チェックリスト」と一致させる。`<feature>` は docs/specs/ 配下のディレクトリ名 -->
 
-- [ ] **新APIパラメータ**を追加した → `specs/<feature>/requirements.md` (AC追加) + `specs/<feature>/design.md` (パラメータ表) + `steering/architecture.md` (エンドポイント表) を更新
-- [ ] **新Lambdaエンドポイント**を追加した → `steering/architecture.md` (エンドポイント表) + `specs/<feature>/requirements.md` (Req追加) + `specs/<feature>/design.md` (API設計) を更新
-- [ ] **新環境変数**を追加した → `steering/tech.md` (環境変数一覧) + 該当する `specs/<feature>/design.md` を更新
-- [ ] **新Lambda関数**を追加した → `steering/architecture.md` + `steering/structure.md` (依存関係図) + `specs/<feature>/design.md` を更新
-- [ ] **デプロイ手順**を変更した → `steering/workflow.md` + `CLAUDE.md` (デプロイセクション) を更新
-- [ ] **新テストコマンド**を追加した → `steering/testing.md` + `package.json` を更新
-- [ ] **依存パッケージ**を追加・更新した → `steering/tech.md` (バージョン制約も) を更新
-- [ ] **CI/CDワークフロー**を変更した → `steering/testing.md` (GitHub Actions節) + `steering/workflow.md` (CI/CDパイプライン節) を更新
-- [ ] **バージョン更新**を行った（リリース時）→ `package.json` + `steering/product.md` のみを更新（他ファイルにバージョン直書き禁止）
-- [ ] **モジュール間依存**を変更した → `steering/structure.md` (Lambda依存関係図) を更新
-- [ ] **`tasks.md` のチェックボックス**を `[x]` に更新した（仕様駆動開発ルール3）
-- [ ] 上記いずれにも該当しない（実装変更なし or バグ修正のみ等）
+- [ ] **新 API パラメータ** → `docs/specs/<feature>/requirements.md`(Req・AC)+ `docs/specs/<feature>/design.md`(パラメータ表)+ `docs/design/architecture.md`(エンドポイント表)
+- [ ] **新 Lambda エンドポイント** → `docs/design/architecture.md`(エンドポイント表)+ `docs/specs/<feature>/requirements.md`(Req)+ `docs/specs/<feature>/design.md`(API 設計)
+- [ ] **新環境変数** → `docs/design/tech.md`(環境変数一覧)+ `docs/specs/<feature>/design.md` + `.env.example`(開発者が設定するもの)
+- [ ] **新 Lambda 関数** → `docs/design/architecture.md` + `docs/design/structure.md`(依存関係図)+ `docs/specs/<feature>/design.md`
+- [ ] **デプロイ手順** → `docs/process/release.md`(このプロジェクトでの運用)+ AGENTS.md「プロジェクト固有」のデプロイ行
+- [ ] **新テストコマンド** → `docs/process/test.md`(このプロジェクトでの運用)+ `package.json`
+- [ ] **依存パッケージ** → `docs/design/tech.md`(バージョン制約も)
+- [ ] **CI/CD ワークフロー** → `docs/process/test.md`(GitHub Actions)+ `docs/process/release.md`(CI/CD パイプライン)
+- [ ] **バージョン更新**(リリース時)→ `package.json` + `docs/design/product.md` のみ
+- [ ] **モジュール間依存** → `docs/design/structure.md`(Lambda モジュール間の依存関係図)
+- [ ] **開発ルール・プロセス** → AGENTS.md「プロジェクト固有」または `docs/process/` の該当ファイル
+- [ ] 対応する issue のチェックリストを更新した(進捗の正は issue)
+- [ ] 上のどれにも当たらない
 
-## スクリーンショット（該当する場合）
-
-<!-- UI変更がある場合、変更前後のスクリーンショットを添付 -->
-
-## 関連Issue
-
-<!-- 例: Closes #123, Refs #456 -->
+## スクリーンショット(UI 変更時)

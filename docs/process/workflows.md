@@ -84,6 +84,8 @@ image-composite-agent での bolt の進め方。どのプロファイルでも�
    (`npm ci`・`cd frontend && npm ci`・`pip install -r lambda/python/requirements.txt -r lambda/python/requirements-test.txt`)
 2. **spec** — `docs/work/<topic>/spec.md` を書く。要件が仕様書に入るものは、同じ bolt で `docs/specs/<feature>/requirements.md` に
    Req・Acceptance Criteria として足す(Acceptance Criteria をテストケースにする)
+   コンポーネント構造・データモデル・API 設計は `docs/specs/<feature>/design.md` に従い、変えるなら同じ bolt で design.md も直す。
+   `tasks.md` の `_要件: X.X_` で、実装するタスクと要件の対応を確かめる
 3. **テストと実装** — 失敗するテストを先に書く。正式グリーン判定をローカルで通す
 4. **dev 環境での検証** — [test.md](test.md) の「dev 環境での段階的な検証」。実機確認が必要な PR は `preview` ラベルで PR Preview を使ってもよい
 5. **レビュー** — [review.md](review.md) のクロスモデルレビュー + [git.md](git.md) の「PR のレビュー観点」
